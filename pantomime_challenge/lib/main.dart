@@ -362,7 +362,7 @@ class _PantomimeAppState extends State<PantomimeApp> {
       designSize: const Size(390, 844),
       minTextAdapt: true,
       builder: (context, child) => MaterialApp(
-        title: 'Pantomime',
+        title: 'Panto',
         theme: AppThemeManager.isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
         home: const AppEntry(),
         debugShowCheckedModeBanner: false,
@@ -405,9 +405,10 @@ class _AppEntryState extends State<AppEntry> {
 
   Future<void> _preloadAssets() async {
     try {
-      // Preload Avatare mit Progress
+      // Preload Avatare mit Progress (optimiert)
       for (int i = 0; i < avatarAssets.length; i++) {
         try {
+          // Verwende unawaited für nicht-blockierendes Preloading wo möglich
           await precacheImage(AssetImage(avatarAssets[i]), context);
           _loadedAssets++;
           if (mounted) {
@@ -421,26 +422,29 @@ class _AppEntryState extends State<AppEntry> {
         }
       }
       
-      // Preload Sounds mit Progress
+      // Preload Sounds mit Progress (parallel für bessere Performance)
       final List<String> soundAssets = [
         'assets/sounds/tick.mp3',
         'assets/sounds/tick_fast.mp3',
         'assets/sounds/alarm.mp3',
       ];
-      for (final sound in soundAssets) {
-        try {
-          await rootBundle.load(sound);
-          _loadedAssets++;
-          if (mounted) {
-            setState(() {
-              _loadingProgress = _loadedAssets / _totalAssets;
-            });
+      
+      // Lade Sounds parallel für schnellere Ladezeiten
+      await Future.wait(
+        soundAssets.map((sound) async {
+          try {
+            await rootBundle.load(sound);
+            _loadedAssets++;
+            if (mounted) {
+              setState(() {
+                _loadingProgress = _loadedAssets / _totalAssets;
+              });
+            }
+          } catch (e) {
+            print('Fehler beim Laden des Sounds $sound: $e');
           }
-        } catch (e) {
-          print('Fehler beim Laden des Sounds $sound: $e');
-          // Weiter mit nächstem Asset
-        }
-      }
+        }),
+      );
       
       if (mounted) {
         setState(() {
@@ -571,9 +575,9 @@ class _MainMenuState extends State<MainMenu> {
   int _currentPage = 0;
 
   Future<void> _shareApp() async {
-    const shareText = '🎭 Pantomime Challenge – das Partyspiel mit Charade-Master & Wavelength!\n'
-        'Hol dir die App und starte eure nächste TikTok-Runde: https://pantomime-challenge.app.link/invite';
-    await Share.share(shareText, subject: 'Lass uns Pantomime Challenge spielen!');
+    const shareText = '🎭 Panto – das Partyspiel mit Charade-Master & Wavelength!\n'
+        'Hol dir die App und starte eure nächste TikTok-Runde: https://panto.app.link/invite';
+    await Share.share(shareText, subject: 'Lass uns Panto spielen!');
   }
 
   final List<GameCard> _games = [
@@ -618,7 +622,16 @@ class _MainMenuState extends State<MainMenu> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.85);
+    // Optimierte PageController für smooth swipes
+    _pageController = PageController(
+      viewportFraction: 0.85,
+      initialPage: 0,
+    );
+    
+    // Preload Game Mode Hintergrundbilder für smoother Performance
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _preloadGameModeImages();
+    });
     
     // Setze die onTap Funktionen
     _games[0].onTap = () {
@@ -651,6 +664,30 @@ class _MainMenuState extends State<MainMenu> {
         ),
       );
     };
+  }
+
+  // Preload Game Mode Hintergrundbilder
+  Future<void> _preloadGameModeImages() async {
+    if (!mounted) return;
+    
+    for (final game in _games) {
+      if (game.backgroundImageAsset != null) {
+        try {
+          final imageProvider = AssetImage(game.backgroundImageAsset!);
+          precacheImage(imageProvider, context);
+        } catch (e) {
+          // Ignore errors, continue with next image
+        }
+      }
+      if (game.avatarAsset != null) {
+        try {
+          final imageProvider = AssetImage(game.avatarAsset!);
+          precacheImage(imageProvider, context);
+        } catch (e) {
+          // Ignore errors, continue with next image
+        }
+      }
+    }
   }
 
   @override
@@ -697,10 +734,12 @@ class _MainMenuState extends State<MainMenu> {
           Expanded(
             child: Column(
               children: [
-                // PageView für Spiele
+                // PageView für Spiele - Optimiert für smooth swipes
                 Expanded(
                   child: PageView.builder(
                     controller: _pageController,
+                    physics: const BouncingScrollPhysics(), // Smooth bounce effect
+                    clipBehavior: Clip.none, // Vermeidet clipping während swipe
                     onPageChanged: (index) {
                       setState(() {
                         _currentPage = index;
@@ -708,29 +747,38 @@ class _MainMenuState extends State<MainMenu> {
                     },
                     itemCount: _games.length,
                     itemBuilder: (context, index) {
-                      return _buildGameCard(_games[index], isWide);
+                      return RepaintBoundary(
+                        child: _buildGameCard(_games[index], isWide),
+                      );
                     },
                   ),
                 ),
                 
-                // Page Indicator
+                // Page Indicator - Optimiert mit AnimatedSwitcher
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_games.length, (index) {
-                      return Container(
-                        width: _currentPage == index ? 24 : 8,
-                        height: 8,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: _currentPage == index 
-                              ? _games[index].color 
-                              : Colors.grey.withOpacity(0.3),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Row(
+                      key: ValueKey(_currentPage),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_games.length, (index) {
+                        final isActive = _currentPage == index;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          width: isActive ? 24 : 8,
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: isActive 
+                                ? _games[index].color 
+                                : Colors.grey.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        );
+                      }),
+                    ),
                   ),
                 ),
                 
@@ -1010,7 +1058,7 @@ class _AnimatedTitle extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              'Pantomime Pro',
+              'Panto Pro',
               style: GoogleFonts.poppins(
                 fontSize: isWide ? 44 : 38,
                 fontWeight: FontWeight.w900,
@@ -1970,12 +2018,24 @@ class _CharadeGamePageState extends State<CharadeGamePage> with TickerProviderSt
     switch (category) {
       case 'Alltag':
         return [
-          // EINFACH (für jeden verständlich)
+          // EINFACH (für jeden verständlich) - ERWEITERT
           'Essen', 'Schlafen', 'Lesen', 'Fernsehen', 'Telefonieren', 'Gehen', 'Laufen', 'Sitzen', 'Stehen', 'Lachen',
           'Kochen', 'Waschen', 'Zähne putzen', 'Duschen', 'Frühstücken', 'Einkaufen', 'Auto fahren', 'Musik hören', 'Tanzen', 'Sport machen',
           'Spazieren', 'Joggen', 'Frühstück', 'Mittagessen', 'Abendessen', 'Aufwachen', 'Einschlafen', 'Arbeiten', 'Lernen', 'Schreiben',
           'Zeitung lesen', 'Kaffee trinken', 'Tee trinken', 'Wasser trinken', 'Zähneputzen', 'Haare waschen', 'Rasieren', 'Anziehen', 'Ausziehen', 'Schuhe anziehen',
           'Tür öffnen', 'Tür schließen', 'Fenster öffnen', 'Licht anmachen', 'Licht ausmachen', 'Radio hören', 'Zeitung lesen', 'Brief schreiben', 'E-Mail schreiben', 'Nachrichten schicken',
+          // NOCH EINFACHER - für Kinder und Anfänger
+          'Hallo', 'Tschüss', 'Winken', 'Klatschen', 'Springen', 'Hüpfen', 'Drehen', 'Winken', 'Nicken', 'Schütteln',
+          'Trinken', 'Schmecken', 'Riechen', 'Hören', 'Sehen', 'Fühlen', 'Berühren', 'Halten', 'Legen', 'Nehmen',
+          'Geben', 'Zeigen', 'Suchen', 'Finden', 'Öffnen', 'Schließen', 'Aufstehen', 'Hinsetzen', 'Hinlegen', 'Aufwachen',
+          'Gähnen', 'Strecken', 'Dehnen', 'Bücken', 'Heben', 'Tragen', 'Werfen', 'Fangen', 'Schieben', 'Ziehen',
+          'Stoppen', 'Starten', 'Beginnen', 'Aufhören', 'Warten', 'Eilen', 'Langsam', 'Schnell', 'Laut', 'Leise',
+          // WEITERE EINFACHE - sehr gängig
+          'Winken', 'Klopfen', 'Zählen', 'Sprechen', 'Schreien', 'Flüstern', 'Singen', 'Pfeifen', 'Summen', 'Brüllen',
+          'Blinken', 'Zwinkern', 'Starren', 'Schauen', 'Blicken', 'Gucken', 'Beobachten', 'Zusehen', 'Ansehen', 'Anschauen',
+          'Küssen', 'Umarmen', 'Drücken', 'Schütteln', 'Streichen', 'Tätscheln', 'Klopfen', 'Pochen', 'Tippen', 'Berühren',
+          'Kratzen', 'Reiben', 'Wischen', 'Putzen', 'Säubern', 'Reinigen', 'Waschen', 'Trocknen', 'Bügeln', 'Falten',
+          'Packen', 'Auspacken', 'Einpacken', 'Verpacken', 'Wegpacken', 'Aufräumen', 'Sortieren', 'Ordnen', 'Organisieren', 'Stapeln',
           // MITTEL (leicht umsetzbar)
           'Kaffeemaschine reparieren', 'Regenschirm umdrehen', 'Schlüsselbund sortieren', 'Kühlschrank abtauen', 'Bettlaken falten',
           'Kerze auspusten', 'Fahrradkette ölen', 'Blumen umtopfen', 'Paketband abrollen', 'Staubsaugerbeutel leeren',
@@ -2004,9 +2064,15 @@ class _CharadeGamePageState extends State<CharadeGamePage> with TickerProviderSt
         ];
       case 'Berufe':
         return [
-          // EINFACH (allgemein bekannt)
+          // EINFACH (allgemein bekannt) - ERWEITERT
           'Koch', 'Lehrer', 'Arzt', 'Polizist', 'Feuerwehrmann', 'Pilot', 'Krankenschwester', 'Bäcker', 'Maler', 'Friseur',
           'Verkäufer', 'Kellner', 'Taxifahrer', 'Bauarbeiter', 'Mechaniker', 'Gärtner', 'Postbote', 'Kassierer', 'Busfahrer', 'Pfleger',
+          // NOCH EINFACHER - für Kinder
+          'Mama', 'Papa', 'Oma', 'Opa', 'Kind', 'Baby', 'Freund', 'Freundin', 'Nachbar', 'Nachbarin',
+          'Spieler', 'Sänger', 'Tänzer', 'Maler', 'Zeichner', 'Musiker', 'Sportler', 'Läufer', 'Schwimmer', 'Fahrer',
+          // WEITERE GÄNGIGE BERUFE
+          'Supermarkt', 'Kassiererin', 'Verkäuferin', 'Bäckerei', 'Friseursalon', 'Post', 'Bank', 'Apotheke', 'Büro', 'Fabrik',
+          'Arbeiter', 'Chef', 'Kollege', 'Kundin', 'Patient', 'Schüler', 'Kindergarten', 'Kindergartenkind', 'Erzieher', 'Hausfrau',
           'Schüler', 'Student', 'Professor', 'Doktor', 'Sanitäter', 'Rettungssanitäter', 'Notarzt', 'Krankenpfleger', 'Krankenschwester', 'Hebamme',
           'Konditor', 'Metzger', 'Bäckerin', 'Köchin', 'Kellnerin', 'Verkäuferin', 'Kassiererin', 'Erzieherin', 'Tagesmutter', 'Kinderpfleger',
           'Florist', 'Floristin', 'Gärtnerin', 'Tierpfleger', 'Tierpflegerin', 'Veterinär', 'Tierarzt', 'Tierärztin', 'Jäger', 'Förster',
@@ -2029,9 +2095,15 @@ class _CharadeGamePageState extends State<CharadeGamePage> with TickerProviderSt
         ];
       case 'Sportarten':
         return [
-          // EINFACH (populär)
+          // EINFACH (populär) - ERWEITERT
           'Fußball', 'Basketball', 'Tennis', 'Schwimmen', 'Laufen', 'Radfahren', 'Ski fahren', 'Tanzen', 'Joggen', 'Wandern',
           'Volleyball', 'Golf', 'Boxen', 'Reiten', 'Yoga', 'Fitness', 'Aerobic', 'Pilates', 'Badminton', 'Tischtennis',
+          // NOCH EINFACHER - für Kinder
+          'Ball', 'Werfen', 'Fangen', 'Kicken', 'Springen', 'Hüpfen', 'Rennen', 'Laufen', 'Gehen', 'Stehen',
+          'Sitzen', 'Liegen', 'Klettern', 'Rutschen', 'Schaukeln', 'Fahrrad', 'Scooter', 'Roller', 'Schlitten', 'Schneemann',
+          // WEITERE EINFACHE SPORTBEGRIFFE
+          'Spiel', 'Gewinnen', 'Verlieren', 'Trainieren', 'Pause', 'Wiederholen', 'Bewegen', 'Dehnen', 'Aufwärmen', 'Cool-down',
+          'Team', 'Mannschaft', 'Gruppe', 'Einzel', 'Partner', 'Gegner', 'Spielplatz', 'Halle', 'Platz', 'Feld',
           'Laufen', 'Sprint', 'Marathon', 'Halbmarathon', 'Ultra Marathon', 'Wandern', 'Bergsteigen', 'Klettern', 'Fahrradfahren', 'Mountainbiken',
           'Schwimmen', 'Brustschwimmen', 'Kraulen', 'Rückenschwimmen', 'Delfin', 'Wasserspringen', 'Synchronschwimmen', 'Wasserball', 'Tauchen', 'Schnorcheln',
           'Fußball', 'Handball', 'Basketball', 'Volleyball', 'Beachvolleyball', 'Tennis', 'Tischtennis', 'Badminton', 'Squash', 'Baseball',
@@ -2056,9 +2128,15 @@ class _CharadeGamePageState extends State<CharadeGamePage> with TickerProviderSt
         ];
       case 'Tiere':
         return [
-          // EINFACH (jeder kennt sie)
+          // EINFACH (jeder kennt sie) - ERWEITERT
           'Hund', 'Katze', 'Vogel', 'Fisch', 'Maus', 'Hase', 'Pferd', 'Kuh', 'Schwein', 'Huhn',
           'Schaf', 'Ziege', 'Ente', 'Gans', 'Hahn', 'Kaninchen', 'Meerschweinchen', 'Hamster', 'Vogel', 'Papagei',
+          // NOCH EINFACHER - für Kinder
+          'Wauwau', 'Miau', 'Muh', 'Wau', 'Kikeriki', 'Quak', 'Mäh', 'Iah', 'Oink', 'Määh',
+          'Biene', 'Fliege', 'Spinne', 'Wurm', 'Schnecke', 'Frosch', 'Ente', 'Gans', 'Hahn', 'Henne',
+          // WEITERE GÄNGIGE TIERE
+          'Esel', 'Ziege', 'Schaf', 'Schwein', 'Küken', 'Puten', 'Gänseküken', 'Entenküken', 'Lamm', 'Fohlen',
+          'Schweinchen', 'Kätzchen', 'Welpe', 'Mäuschen', 'Häschen', 'Vögelchen', 'Fischlein', 'Bärchen', 'Löwchen', 'Tigerlein',
           'Hund', 'Welpe', 'Katze', 'Kätzchen', 'Vogel', 'Wellensittich', 'Kanarienvogel', 'Fisch', 'Goldfisch', 'Koi',
           'Hamster', 'Meerschweinchen', 'Kaninchen', 'Hase', 'Maus', 'Ratte', 'Chinchilla', 'Degu', 'Streifenhörnchen', 'Rennmaus',
           'Pferd', 'Pony', 'Esel', 'Maultier', 'Kuh', 'Rind', 'Ochse', 'Bulle', 'Kalb', 'Büffel',
@@ -2161,10 +2239,17 @@ class _CharadeGamePageState extends State<CharadeGamePage> with TickerProviderSt
         ];
       case 'Essen & Trinken':
         return [
-          // EINFACH (Alltagsessen)
+          // EINFACH (Alltagsessen) - ERWEITERT
           'Brot', 'Butter', 'Käse', 'Wurst', 'Eier', 'Milch', 'Apfel', 'Banane', 'Orange', 'Tomate',
           'Kartoffel', 'Nudeln', 'Reis', 'Fleisch', 'Fisch', 'Salat', 'Suppe', 'Pizza', 'Burger', 'Pommes',
           'Kuchen', 'Eis', 'Schokolade', 'Kekse', 'Bonbons', 'Wasser', 'Saft', 'Tee', 'Kaffee', 'Limo',
+          // NOCH EINFACHER - für Kinder
+          'Essen', 'Trinken', 'Schmecken', 'Kauen', 'Schlucken', 'Beißen', 'Lecken', 'Schnüffeln', 'Riechen', 'Probieren',
+          'Süß', 'Sauer', 'Salzig', 'Scharf', 'Heiß', 'Kalt', 'Warm', 'Lecker', 'Hungrig', 'Durstig',
+          // WEITERE GÄNGIGE ESSENS-BEGRIFFE
+          'Frühstück', 'Mittag', 'Abendessen', 'Snack', 'Mahlzeit', 'Brotzeit', 'Jause', 'Pause', 'Kaffeezeit', 'Teezeit',
+          'Kochen', 'Backen', 'Braten', 'Kochen', 'Dämpfen', 'Grillen', 'Rühren', 'Mischen', 'Würzen', 'Abschmecken',
+          'Messer', 'Gabel', 'Löffel', 'Teller', 'Glas', 'Tasse', 'Schüssel', 'Topf', 'Pfanne', 'Backofen',
           'Brötchen', 'Croissant', 'Toast', 'Müsli', 'Joghurt', 'Quark', 'Frischkäse', 'Salami', 'Schinken', 'Bacon',
           'Kartoffeln', 'Pommes', 'Bratkartoffeln', 'Kartoffelsalat', 'Kartoffelpuffer', 'Kartoffelbrei', 'Pellkartoffeln', 'Ofenkartoffeln', 'Wedges', 'Chips',
           'Nudeln', 'Spaghetti', 'Penne', 'Fusilli', 'Linguine', 'Lasagne', 'Ravioli', 'Tortellini', 'Gnocchi', 'Tagliatelle',
@@ -4169,10 +4254,21 @@ class _GameStartScreenState extends State<GameStartScreen> with SingleTickerProv
   int _currentCardIndex = 0; // Aktuelle Karten-Index
   
   static final List<String> _sampleWords = [
+    // EINFACHSTE Wörter - für Kinder und Anfänger
     'Ball', 'Auto', 'Haus', 'Bus', 'Zug', 'Schule', 'Lehrer', 'Schülerin', 'Apfel', 'Banane',
     'Pizza', 'Kuchen', 'Eis', 'Sonne', 'Regen', 'Schnee', 'Wind', 'Baum', 'Blume', 'Garten',
     'Hund', 'Katze', 'Vogel', 'Fisch', 'Kuh', 'Pferd', 'Huhn', 'Buch', 'Heft', 'Stift',
     'Tisch', 'Stuhl', 'Lampe', 'Fernseher', 'Computer', 'Tablet', 'Handy', 'Rucksack', 'Koffer', 'Ballon',
+    // NOCH EINFACHER - Basiswörter
+    'Hallo', 'Tschüss', 'Ja', 'Nein', 'Bitte', 'Danke', 'Hilfe', 'Stopp', 'Los', 'Fertig',
+    'Essen', 'Trinken', 'Schlafen', 'Aufwachen', 'Gehen', 'Laufen', 'Springen', 'Sitzen', 'Stehen', 'Lachen',
+    'Mama', 'Papa', 'Oma', 'Opa', 'Kind', 'Baby', 'Freund', 'Spiel', 'Spielzeug', 'Buch',
+    'Haus', 'Tür', 'Fenster', 'Tisch', 'Stuhl', 'Bett', 'Lampe', 'Bild', 'Spielzeug', 'Ball',
+    // WEITERE SEHR GÄNGIGE BEGRIFFE
+    'Schule', 'Kindergarten', 'Spielplatz', 'Park', 'Strand', 'Wald', 'See', 'Berg', 'Tal', 'Wiese',
+    'Sonne', 'Mond', 'Sterne', 'Wolke', 'Regen', 'Schnee', 'Eis', 'Wind', 'Blitz', 'Donner',
+    'Frühling', 'Sommer', 'Herbst', 'Winter', 'Tag', 'Nacht', 'Morgen', 'Mittag', 'Abend', 'Mitternacht',
+    'Woche', 'Monat', 'Jahr', 'Geburtstag', 'Feiertag', 'Urlaub', 'Ferien', 'Wochenende', 'Arbeitstag', 'Schultag',
     'TikTok-Dance', 'NPC-Streamer', 'Sigma-Face', 'Skibidi-Toilet', 'Trend-Sound', 'CapCut-Template', 'Duett aufnehmen', 'Live-Emoji-Rain', 'Hashtag-Challenge', 'Rizz-Move',
     'Astronaut', 'Pizzabäcker', 'Einhorn', 'Tänzer', 'Superheld', 'Giraffe', 'DJ', 'Fußballer', 'Zauberer', 'Känguru', 'TikTok-Star', 'Pantomime',
     'Schneemann', 'Baggerfahrer', 'Koch', 'Surfer', 'Pilot', 'Ballerina', 'Hund', 'Katze', 'Vogel', 'Clown', 'Ritter', 'Prinzessin', 'Detektiv',
@@ -6556,13 +6652,8 @@ class _CategorySelectionDialogState extends State<_CategorySelectionDialog> {
                   
                   return GestureDetector(
                     onTap: isPremium ? () {
-                      // Premium-Kategorie angeklickt - Upgrade-Screen öffnen
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PremiumUpgradeScreen(),
-                        ),
-                      );
+                      // Quick-Buy Dialog für Premium-Kategorien
+                      _showQuickBuyDialog(context, category.name);
                     } : () {
                       setState(() {
                         if (isSelected) {
@@ -6730,6 +6821,211 @@ class _CategorySelectionDialogState extends State<_CategorySelectionDialog> {
         ),
       ),
     );
+  }
+
+  // Quick-Buy Dialog für Premium-Kategorien
+  void _showQuickBuyDialog(BuildContext context, String categoryName) async {
+    final premiumService = PremiumService();
+    final isPremium = premiumService.isPremium;
+    
+    if (isPremium) {
+      // User ist bereits Premium, Kategorie auswählen
+      setState(() {
+        if (!tempSelected.contains(categoryName)) {
+          tempSelected.add(categoryName);
+        }
+      });
+      return;
+    }
+
+    final lifetimePrice = premiumService.getPrice(PremiumProductType.premiumLifetime);
+    bool isLoading = false;
+
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: const Color(0xFF23242A),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header mit Icon
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  child: const Icon(
+                    Icons.stars_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                
+                // Title
+                Text(
+                  'Premium freischalten',
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                
+                // Description
+                Text(
+                  'Die Kategorie "$categoryName" ist Teil von Premium. Freischalten für alle Premium-Kategorien?',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: Colors.grey[300],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                
+                // Price
+                Text(
+                  lifetimePrice,
+                  style: GoogleFonts.poppins(
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFFFD700),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Einmal zahlen, dauerhaft alle Premium-Inhalte',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: Colors.grey[400],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                
+                // Quick Buy Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: isLoading ? null : () async {
+                      setDialogState(() {
+                        isLoading = true;
+                      });
+                      
+                      final success = await premiumService.purchasePremiumLifetime();
+                      
+                      if (!context.mounted) return;
+                      
+                      if (success) {
+                        Navigator.pop(dialogContext, true);
+                        // Confetti-Effekt (wird im Premium-Screen gehandhabt)
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          const SnackBar(
+                            content: Text('Premium erfolgreich aktiviert! 🎉'),
+                            backgroundColor: Colors.green,
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      } else {
+                        setDialogState(() {
+                          isLoading = false;
+                        });
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          const SnackBar(
+                            content: Text('Kauf fehlgeschlagen. Bitte versuche es erneut.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD700),
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Text(
+                            'Jetzt freischalten',
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                
+                // Alternative: Premium-Screen öffnen
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext, false);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const PremiumUpgradeScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Weitere Optionen anzeigen',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.grey[400],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                
+                // Abbrechen
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(
+                    'Abbrechen',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Wenn Kauf erfolgreich, Kategorie auswählen
+    if (result == true && mounted) {
+      setState(() {
+        if (!tempSelected.contains(categoryName)) {
+          tempSelected.add(categoryName);
+        }
+      });
+    }
   }
 }
 

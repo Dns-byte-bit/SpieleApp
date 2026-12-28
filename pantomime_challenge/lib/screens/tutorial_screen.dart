@@ -32,7 +32,7 @@ class TutorialScreen extends StatelessWidget {
               context,
               icon: Icons.play_arrow,
               title: 'Spielen antippen',
-              description: 'Wischt zu eurem Modus. Alles andere ist schon eingestellt.',
+              description: 'Im Mix wechselt mit jedem Begriff die Aufgabe. Wischt, wenn ihr nur eine Art spielen wollt.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
@@ -60,8 +60,8 @@ class TutorialScreen extends StatelessWidget {
             _buildTutorialStep(
               context,
               icon: Icons.emoji_events,
-              title: 'Weitergeben',
-              description: 'Jeder erratene Begriff zählt einen Punkt. Dann ist das nächste Team dran.',
+              title: 'Vorrücken',
+              description: 'Jeder erratene Begriff bringt euch ein Feld weiter. Wer im Ziel am weitesten kommt, gewinnt.',
             ),
           ],
         ),

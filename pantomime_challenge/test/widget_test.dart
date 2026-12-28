@@ -74,6 +74,22 @@ void main() {
     expect(find.text(GameMode.mix.tagline), findsOneWidget);
   });
 
+  testWidgets('alle Kategorien sind kostenlos wählbar', (t) async {
+    await show(t);
+    await t.tap(button('Spielen'));
+    await settle(t);
+    await t.tap(find.text('Ändern'));
+    await settle(t);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    await t.ensureVisible(find.text('Promis'));
+    await t.tap(find.text('Promis'));
+    await settle(t);
+    await t.ensureVisible(button('Übernehmen'));
+    await t.tap(button('Übernehmen'));
+    await settle(t);
+    expect(find.textContaining('4 Kategorien'), findsOneWidget);
+  });
+
   testWidgets('ganzes Spiel bis zum Sieger, mit Statistik', (t) async {
     final g = game(GameMode.pantomime);
     await show(t, PlayScreen(game: g));

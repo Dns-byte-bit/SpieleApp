@@ -42,21 +42,11 @@ Sie verpflichten sich, die App nicht zu missbrauchen, zu beschädigen oder zu ma
 Die App ist für Benutzer ab 6 Jahren geeignet. Kinder unter 13 Jahren sollten die App nur unter Aufsicht von Erwachsenen nutzen.
               '''),
 
-            _buildSection('3. In-App-Käufe und Premium-Features', '''
-Die App bietet kostenlose und kostenpflichtige Features. Premium-Features können über In-App-Käufe erworben werden.
-
-Alle Käufe werden über die jeweiligen App-Stores (Google Play Store, Apple App Store) abgewickelt und unterliegen deren Geschäftsbedingungen.
-
-Käufe sind grundsätzlich nicht erstattungsfähig, es sei denn, es liegt ein technischer Fehler vor.
+            _buildSection('3. Kosten', '''
+Die App ist kostenlos. Sie enthält keine Werbung und keine In-App-Käufe.
               '''),
 
-            _buildSection('4. Werbung', '''
-Die kostenlose Version der App enthält Werbung. Premium-Nutzer erhalten eine werbefreie Version.
-
-Wir verwenden Google AdMob für die Anzeige von Werbung. Die Personalisierung der Werbung erfolgt basierend auf anonymen Daten.
-              '''),
-
-            _buildSection('5. Haftungsausschluss', '''
+            _buildSection('4. Haftungsausschluss', '''
 Die App wird "wie besehen" bereitgestellt. Der Betreiber übernimmt keine Gewähr für die Vollständigkeit, Richtigkeit oder Verfügbarkeit der App.
 
 Der Betreiber haftet nicht für Schäden, die durch die Nutzung der App entstehen, es sei denn, es liegt Vorsatz oder grobe Fahrlässigkeit vor.
@@ -64,13 +54,13 @@ Der Betreiber haftet nicht für Schäden, die durch die Nutzung der App entstehe
 Wir sind nicht verantwortlich für Inhalte, die von Drittanbietern bereitgestellt werden.
               '''),
 
-            _buildSection('6. Änderungen der Nutzungsbedingungen', '''
+            _buildSection('5. Änderungen der Nutzungsbedingungen', '''
 Wir behalten uns das Recht vor, diese Nutzungsbedingungen jederzeit zu ändern. Änderungen werden in der App veröffentlicht.
 
 Die fortgesetzte Nutzung der App nach Änderungen stellt Ihre Zustimmung zu den neuen Bedingungen dar.
               '''),
 
-            _buildSection('7. Kontakt', '''
+            _buildSection('6. Kontakt', '''
 Bei Fragen zu diesen Nutzungsbedingungen können Sie uns unter folgender E-Mail-Adresse kontaktieren:
 
 E-Mail: legal@pantomime-challenge.com

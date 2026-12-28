@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../ui/theme.dart';
 
-import '../services/premium_service.dart';
 import '../services/settings_service.dart';
-import 'premium_upgrade_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'statistics_screen.dart';
 import 'terms_of_service_screen.dart';
@@ -18,7 +16,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final PremiumService _premiumService = PremiumService();
   final SettingsService _settingsService = SettingsService();
 
   @override
@@ -34,199 +31,96 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: _premiumService.premiumNotifier,
-      builder: (context, isPremium, _) {
-        return ValueListenableBuilder<bool>(
-          valueListenable: _premiumService.trendPackActiveNotifier,
-          builder: (context, hasTrendPack, __) {
-            return Scaffold(
-              backgroundColor: PantoColors.backstage,
-              appBar: AppBar(
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                title: Text(
-                  'Einstellungen',
-                  style: pantoText(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-                leading: IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                ),
-              ),
-              body: SingleChildScrollView(
-                padding: EdgeInsets.all(20.w),
-                child: Column(
-                  children: [
-                    _buildPremiumStatusCard(isPremium, hasTrendPack),
-                    SizedBox(height: 30.h),
-                    _buildSettingsSection('Spiel', [
-                      _buildSettingsItem(
-                        icon: Icons.timer,
-                        title: 'Zeit pro Zug',
-                        subtitle: '${_settingsService.timerSeconds} Sekunden',
-                        onTap: () => _showTimerSettings(),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.volume_up,
-                        title: 'Sound',
-                        subtitle: _settingsService.soundEnabled ? 'Sound aktiv' : 'Sound deaktiviert',
-                        onTap: () => _showSoundSettings(),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.vibration,
-                        title: 'Vibration',
-                        subtitle: _settingsService.vibrationEnabled ? 'Aktiviert' : 'Deaktiviert',
-                        onTap: () {},
-                        trailing: Switch(
-                          activeThumbColor: PantoColors.ink,
-                          activeTrackColor: PantoColors.yellow,
-                          value: _settingsService.vibrationEnabled,
-                          onChanged: (value) async {
-                            await _settingsService.setVibrationEnabled(value);
-                            setState(() {});
-                          },
-                        ),
-                      ),
-                    ]),
-                    SizedBox(height: 20.h),
-                    _buildSettingsSection('Premium & Trend-Packs', [
-                      _buildSettingsItem(
-                        icon: Icons.star,
-                        title: 'Premium Upgrade',
-                        subtitle: isPremium ? 'Premium aktiv' : 'Alle Inhalte jetzt freischalten',
-                        onTap: () => _showPremiumUpgrade(),
-                        trailing: isPremium
-                            ? Icon(Icons.check_circle, color: Colors.green, size: 20.sp)
-                            : Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16.sp),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.flash_on,
-                        title: 'Trend-Pack',
-                        subtitle: hasTrendPack
-                            ? 'Aktiv bis ${_premiumService.trendPackExpiryLabel}'
-                            : 'Aktuelle TikTok-Trends freischalten',
-                        onTap: () => _showPremiumUpgrade(),
-                        trailing: hasTrendPack
-                            ? Icon(Icons.check_circle, color: Colors.greenAccent, size: 20.sp)
-                            : Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16.sp),
-                      ),
-                      if (!isPremium)
-                        _buildSettingsItem(
-                          icon: Icons.restore,
-                          title: 'Käufe wiederherstellen',
-                          subtitle: 'Premium- oder Trend-Pack-Käufe wiederherstellen',
-                          onTap: () => _restorePurchases(),
-                        ),
-                    ]),
-                    SizedBox(height: 20.h),
-                    _buildSettingsSection('Mehr', [
-                      _buildSettingsItem(
-                        icon: Icons.bar_chart,
-                        title: 'Statistiken',
-                        subtitle: 'Deine Spielstatistiken ansehen',
-                        onTap: () =>
-                            Navigator.push(context, MaterialPageRoute(builder: (context) => const StatisticsScreen())),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.school,
-                        title: 'So geht’s',
-                        subtitle: 'Der Ablauf in fünf Schritten',
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const TutorialScreen(gameMode: 'Allgemein')),
-                        ),
-                      ),
-                    ]),
-                    SizedBox(height: 20.h),
-                    _buildSettingsSection('Über', [
-                      _buildSettingsItem(
-                        icon: Icons.info,
-                        title: 'Über die App',
-                        subtitle: 'Version 1.0.0',
-                        onTap: () => _showAboutDialog(),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.privacy_tip,
-                        title: 'Datenschutzerklärung',
-                        subtitle: 'Datenschutz und Datenerfassung',
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()),
-                        ),
-                      ),
-                      _buildSettingsItem(
-                        icon: Icons.description,
-                        title: 'Nutzungsbedingungen',
-                        subtitle: 'Rechtliche Hinweise',
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const TermsOfServiceScreen()),
-                        ),
-                      ),
-                    ]),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildPremiumStatusCard(bool isPremium, bool hasTrendPack) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isPremium
-              ? [PantoColors.yellow, PantoColors.yellow]
-              : [PantoColors.backstageCard, PantoColors.backstageCard],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Scaffold(
+      backgroundColor: PantoColors.backstage,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          'Einstellungen',
+          style: pantoText(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        ),
       ),
-      child: Column(
-        children: [
-          Icon(isPremium ? Icons.star : Icons.star_border, size: 40.sp, color: Colors.white),
-          SizedBox(height: 10.h),
-          Text(
-            isPremium ? 'Premium aktiv' : 'Premium Upgrade',
-            style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            isPremium ? 'Alle Premium-Features verfügbar' : 'Erweitere dein Spiel-Erlebnis',
-            style: pantoText(fontSize: 14.sp, color: Colors.white.withValues(alpha: 0.8)),
-            textAlign: TextAlign.center,
-          ),
-          if (hasTrendPack) ...[
-            SizedBox(height: 10.h),
-            Text(
-              'Trend-Pack aktiv bis ${_premiumService.trendPackExpiryLabel ?? '-'}',
-              style: pantoText(fontSize: 14.sp, color: Colors.white70),
-            ),
-          ],
-          if (!isPremium) ...[
-            SizedBox(height: 15.h),
-            ElevatedButton(
-              onPressed: () => _showPremiumUpgrade(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: PantoColors.ink,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.r)),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          children: [
+            _buildSettingsSection('Spiel', [
+              _buildSettingsItem(
+                icon: Icons.timer,
+                title: 'Zeit pro Zug',
+                subtitle: '${_settingsService.timerSeconds} Sekunden',
+                onTap: () => _showTimerSettings(),
               ),
-              child: Text(
-                'Jetzt upgraden',
-                style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold),
+              _buildSettingsItem(
+                icon: Icons.volume_up,
+                title: 'Sound',
+                subtitle: _settingsService.soundEnabled ? 'Sound aktiv' : 'Sound deaktiviert',
+                onTap: () => _showSoundSettings(),
               ),
-            ),
+              _buildSettingsItem(
+                icon: Icons.vibration,
+                title: 'Vibration',
+                subtitle: _settingsService.vibrationEnabled ? 'Aktiviert' : 'Deaktiviert',
+                onTap: () {},
+                trailing: Switch(
+                  activeThumbColor: PantoColors.ink,
+                  activeTrackColor: PantoColors.yellow,
+                  value: _settingsService.vibrationEnabled,
+                  onChanged: (value) async {
+                    await _settingsService.setVibrationEnabled(value);
+                    setState(() {});
+                  },
+                ),
+              ),
+            ]),
+            SizedBox(height: 20.h),
+            _buildSettingsSection('Mehr', [
+              _buildSettingsItem(
+                icon: Icons.bar_chart,
+                title: 'Statistiken',
+                subtitle: 'Deine Spielstatistiken ansehen',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const StatisticsScreen())),
+              ),
+              _buildSettingsItem(
+                icon: Icons.school,
+                title: 'So geht’s',
+                subtitle: 'Der Ablauf in fünf Schritten',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TutorialScreen(gameMode: 'Allgemein')),
+                ),
+              ),
+            ]),
+            SizedBox(height: 20.h),
+            _buildSettingsSection('Über', [
+              _buildSettingsItem(
+                icon: Icons.info,
+                title: 'Über die App',
+                subtitle: 'Version 1.0.0',
+                onTap: () => _showAboutDialog(),
+              ),
+              _buildSettingsItem(
+                icon: Icons.privacy_tip,
+                title: 'Datenschutzerklärung',
+                subtitle: 'Datenschutz und Datenerfassung',
+                onTap: () =>
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen())),
+              ),
+              _buildSettingsItem(
+                icon: Icons.description,
+                title: 'Nutzungsbedingungen',
+                subtitle: 'Rechtliche Hinweise',
+                onTap: () =>
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => const TermsOfServiceScreen())),
+              ),
+            ]),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -280,35 +174,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       trailing: trailing ?? Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16.sp),
       onTap: onTap,
     );
-  }
-
-  void _showPremiumUpgrade() {
-    Navigator.push(context, MaterialPageRoute(builder: (context) => const PremiumUpgradeScreen()));
-  }
-
-  Future<void> _restorePurchases() async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
-    try {
-      final success = await _premiumService.restorePurchases();
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(success ? 'Käufe erfolgreich wiederhergestellt!' : 'Keine aktiven Käufe gefunden.'),
-          backgroundColor: success ? Colors.green : Colors.orange,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Fehler beim Wiederherstellen: $e'), backgroundColor: Colors.red));
-    }
   }
 
   void _showTimerSettings() {

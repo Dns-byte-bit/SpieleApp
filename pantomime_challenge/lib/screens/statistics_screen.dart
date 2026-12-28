@@ -81,7 +81,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                             style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
                           Text(
-                            '${score['score']} Punkte',
+                            '${score['score']} Felder',
                             style: pantoText(fontSize: 14.sp, color: Colors.white70),
                           ),
                         ],
@@ -193,8 +193,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       },
       {
         'id': 'high_score',
-        'title': 'Punktejäger',
-        'description': 'Hole 20 Punkte in einem Spiel',
+        'title': 'Weit gekommen',
+        'description': 'Lauf 20 Felder in einem Spiel',
         'icon': Icons.emoji_events,
         'color': Colors.purple,
       },

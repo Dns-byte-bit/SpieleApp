@@ -4,13 +4,11 @@ import 'package:flutter/services.dart';
 import '../data/words.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
-import '../services/premium_service.dart';
 import '../services/settings_service.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'play_screen.dart';
-import 'premium_upgrade_screen.dart';
 import 'wavelength_screen.dart';
 
 const teamNames = ['Die Lauten', 'Die Schlauen', 'Die Schnellen', 'Die Wilden'];
@@ -379,12 +377,6 @@ class _OptionsSheetState extends State<_OptionsSheet> {
   late GameSettings _s = widget.settings;
 
   void _toggleCategory(String c) {
-    if (!PremiumService().isCategoryAvailable(c)) {
-      Navigator.push(context, pantoRoute(const PremiumUpgradeScreen())).then((_) {
-        if (mounted) setState(() {});
-      });
-      return;
-    }
     final next = {..._s.categories};
     if (!next.remove(c)) next.add(c);
     if (next.isEmpty) return; // mindestens eine Kategorie
@@ -430,12 +422,7 @@ class _OptionsSheetState extends State<_OptionsSheet> {
       if (_s.mode.usesCategories)
         _group('Kategorien', [
           for (final c in categoryWords.keys)
-            PickChip(
-              label: c,
-              selected: _s.categories.contains(c),
-              icon: PremiumService().isCategoryAvailable(c) ? null : Icons.lock_rounded,
-              onTap: () => _toggleCategory(c),
-            ),
+            PickChip(label: c, selected: _s.categories.contains(c), onTap: () => _toggleCategory(c)),
         ]),
       if (_s.mode.allowsChallenges)
         Padding(

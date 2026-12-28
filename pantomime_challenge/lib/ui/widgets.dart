@@ -244,12 +244,11 @@ class ScoreList extends StatelessWidget {
 
 /// Auswahlfeld in einem Bogen: Zeit, Strecke, Kategorien.
 class PickChip extends StatelessWidget {
-  const PickChip({super.key, required this.label, required this.selected, required this.onTap, this.icon});
+  const PickChip({super.key, required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +271,6 @@ class PickChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 6)],
                 Flexible(
                   child: Text(
                     label,

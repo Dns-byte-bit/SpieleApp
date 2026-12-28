@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'screens/home_screen.dart';
-import 'services/premium_service.dart';
 import 'services/settings_service.dart';
 import 'services/statistics_service.dart';
 import 'ui/figure.dart';
@@ -14,12 +13,7 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   // Ein Dienst, der nicht startet, darf das Spiel nicht aufhalten.
-  for (final start in [
-    SettingsService().initialize,
-    StatisticsService().initialize,
-    PremiumService().initialize,
-    Figures.initialize,
-  ]) {
+  for (final start in [SettingsService().initialize, StatisticsService().initialize, Figures.initialize]) {
     try {
       await start().timeout(const Duration(seconds: 3));
     } catch (e) {

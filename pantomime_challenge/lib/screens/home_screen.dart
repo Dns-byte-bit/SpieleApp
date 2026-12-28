@@ -21,7 +21,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static final _single = GameMode.values.where((m) => m != GameMode.mix).toList();
+  static final _single = GameMode.mixable;
 
   bool _lettersReady = false;
 
@@ -43,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _share() => Share.share(
     'Panto – das Partyspiel mit Pantomime, Zeichnen, Tabu und mehr!\n'
-    'Hol dir die App: https://panto.app.link/invite',
+    'https://apps.apple.com/app/id6853194587',
     subject: 'Lass uns Panto spielen!',
   );
 
@@ -102,7 +102,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (_, i) => _ModeItem(_single[i], onTap: () => _open(_single[i])),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 6, 22, 14),
+                    child: _WavelengthCard(onTap: () => _open(GameMode.wavelength)),
+                  ),
                 ],
               ),
             ),
@@ -128,6 +131,55 @@ class _MixButton extends StatelessWidget {
       Positioned(left: 12, child: IgnorePointer(child: Prop(GameMode.mix.name, size: 74))),
     ],
   );
+}
+
+/// Wavelength ist ein zweites, eigenes Spiel und steht deshalb für sich.
+class _WavelengthCard extends StatelessWidget {
+  const _WavelengthCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const mode = GameMode.wavelength;
+    return Semantics(
+      button: true,
+      label: 'Zweites Spiel: ${mode.label}. ${mode.tagline}',
+      excludeSemantics: true,
+      child: Material(
+        color: mode.color,
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
+            child: Row(
+              children: [
+                IgnorePointer(child: Prop(mode.name, size: 60)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        mode.label,
+                        style: pantoText(fontSize: 21, fontWeight: FontWeight.w700, color: mode.on, height: 1.15),
+                      ),
+                      Text(
+                        'Das zweite Spiel: Skala raten',
+                        style: pantoText(fontSize: 15, color: mode.on, height: 1.2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Die Buchstaben fallen beim Start an ihren Platz und federn beim Antippen.

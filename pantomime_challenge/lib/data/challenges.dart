@@ -1,15 +1,15 @@
-/// Challenge-Karten: Zusatzaufgaben beim Darstellen.
+/// Extra-Aufgaben für Pantomime.
 const List<String> challenges = [
-  'Du darfst nur auf einem Bein stehen!',
-  'Du musst Grimassen schneiden!',
-  'Du darfst nur hüpfen!',
-  'Du musst alles in Zeitlupe machen!',
-  'Du darfst deine Arme nicht benutzen!',
-  'Du musst alles besonders dramatisch machen!',
-  'Performt den aktuellsten TikTok-Trend-Tanz!',
-  'Stelle das Wort rückwärts dar!',
-  'Du darfst nur mit den Füßen gestikulieren!',
-  'Stelle das Wort als Roboter dar!',
-  'Erkläre dein Wort wie in einem 30-Sekunden-TikTok-Storytime!',
-  'Du musst das Wort in einer anderen Sprache erklären!',
+  'Steh auf einem Bein!',
+  'Mach alles in Zeitlupe!',
+  'Nimm nur eine Hand!',
+  'Bleib dabei sitzen!',
+  'Mach die Augen zu!',
+  'Beweg dich wie ein Roboter!',
+  'Dreh deinem Team den Rücken zu!',
+  'Hüpf die ganze Zeit!',
+  'Zeig es ohne Arme!',
+  'Schau dabei ganz böse!',
+  'Lächle die ganze Zeit!',
+  'Mach es riesig, wie im Theater!',
 ];

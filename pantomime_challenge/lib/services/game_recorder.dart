@@ -2,11 +2,11 @@ import '../game/game.dart';
 import '../game/game_mode.dart';
 import 'statistics_service.dart';
 
-/// Schlüssel der Statistik. Bestehende Namen bleiben, damit alte Werte zählen.
+/// Schlüssel der Statistik. Namen nicht ändern, sonst fangen die Werte neu an.
 String statisticsKey(GameMode mode) => switch (mode) {
   GameMode.pantomime => 'Pantomime',
   GameMode.mix => 'CharadeMaster',
-  GameMode.wavelength => 'Wavelength',
+  GameMode.wavelength => 'WavelengthPunkte',
   GameMode.draw => 'Zeichnen',
   GameMode.explain => 'Erklaeren',
   GameMode.taboo => 'Tabu',
@@ -17,7 +17,7 @@ String statisticsKey(GameMode mode) => switch (mode) {
 Future<void> recordGame(Game game) async {
   final stats = StatisticsService();
   final s = game.settings;
-  final best = game.ranking.first.score;
+  final best = game.ranking.first.score, map = s.mode.usesMap;
   await stats.addGameStatistic(
     gameMode: statisticsKey(s.mode),
     score: best,
@@ -30,9 +30,10 @@ Future<void> recordGame(Game game) async {
     'first_game': true,
     'ten_games': total >= 10,
     'fifty_games': total >= 50,
-    'high_score': best >= 20,
-    'perfect_round': game.bestTurn >= 10,
-    'speed_demon': s.seconds <= 30 && game.bestTurn >= 5,
+    'high_score': map && best >= 20,
+    'perfect_round': map && game.bestTurn >= 10,
+    'speed_demon': map && s.seconds <= 30 && game.bestTurn >= 5,
+    'bullseye': !map && game.bestTurn == wavelengthZones.first.$1,
     'team_player': game.teams.length >= 4,
     'charade_master': (data['CharadeMaster_games'] as int? ?? 0) >= 10,
   };

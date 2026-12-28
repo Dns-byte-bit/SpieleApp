@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantomime_challenge/data/scales.dart';
+import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
@@ -9,10 +13,13 @@ import 'package:pantomime_challenge/main.dart';
 import 'package:pantomime_challenge/screens/map_screen.dart';
 import 'package:pantomime_challenge/screens/play_screen.dart';
 import 'package:pantomime_challenge/screens/result_screen.dart';
+import 'package:pantomime_challenge/screens/statistics_screen.dart';
+import 'package:pantomime_challenge/screens/tutorial_screen.dart';
 import 'package:pantomime_challenge/screens/wavelength_screen.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
 import 'package:pantomime_challenge/services/statistics_service.dart';
 import 'package:pantomime_challenge/ui/figure.dart';
+import 'package:pantomime_challenge/ui/theme.dart';
 import 'package:pantomime_challenge/ui/widgets.dart';
 import 'package:pantomime_challenge/utils/sound_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,9 +28,19 @@ const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size
 
 Finder button(String label) => find.widgetWithText(PillButton, label);
 
-Game game(GameMode mode, {int fields = 2}) => Game(
+/// Zieht immer die Mitte.
+class _Middle implements Random {
+  @override
+  bool nextBool() => false;
+  @override
+  double nextDouble() => .5;
+  @override
+  int nextInt(int max) => 0;
+}
+
+Game game(GameMode mode, {int fields = 2, int rounds = 5}) => Game(
   teams: [Team('Die Lauten', 0), Team('Die Schlauen', 1)],
-  settings: GameSettings(mode: mode, fields: fields, seconds: 30, challenges: true),
+  settings: GameSettings(mode: mode, fields: fields, rounds: rounds, seconds: 30, challenges: true),
 );
 
 Future<void> show(WidgetTester t, [Widget? home, Size size = const Size(390, 844)]) async {
@@ -44,6 +61,10 @@ void main() {
   setUpAll(() async {
     final font = FontLoader('TitanOne')..addFont(rootBundle.load('assets/fonts/TitanOne-Regular.ttf'));
     await font.load();
+    final text = FontLoader('Figtree')
+      ..addFont(rootBundle.load('assets/fonts/Figtree_500Medium.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Figtree_700Bold.ttf'));
+    await text.load();
   });
 
   setUp(() async {
@@ -77,20 +98,22 @@ void main() {
     expect(find.text(GameMode.mix.tagline), findsOneWidget);
   });
 
-  testWidgets('alle Kategorien sind kostenlos wählbar', (t) async {
+  testWidgets('Themen sind frei wählbar', (t) async {
     await show(t);
     await t.tap(button('Spielen'));
     await settle(t);
     await t.tap(find.text('Ändern'));
     await settle(t);
     expect(find.byIcon(Icons.lock_rounded), findsNothing);
-    await t.ensureVisible(find.text('Promis'));
-    await t.tap(find.text('Promis'));
+    for (final c in ['Tiere', 'Essen']) {
+      await t.ensureVisible(find.text(c));
+      await t.tap(find.text(c));
+    }
     await settle(t);
     await t.ensureVisible(button('Übernehmen'));
     await t.tap(button('Übernehmen'));
     await settle(t);
-    expect(find.textContaining('4 Kategorien'), findsOneWidget);
+    expect(find.textContaining('2 Themen'), findsOneWidget);
   });
 
   testWidgets('ganzes Spiel bis zum Sieger, mit Statistik', (t) async {
@@ -160,23 +183,52 @@ void main() {
     await t.drag(find.byType(CustomPaint).last, const Offset(20, 20), warnIfMissed: false);
   });
 
-  testWidgets('Wavelength: Begriff nötig, dann verdeckt, dann Punkte', (t) async {
-    final g = game(GameMode.wavelength);
-    await show(t, WavelengthScreen(game: g));
-    await t.tap(button('Verdecken'), warnIfMissed: false);
-    await settle(t);
-    expect(button('Auflösen'), findsNothing);
-    await t.enterText(find.byType(TextField), 'Lava');
-    await t.pump();
-    await t.tap(button('Verdecken'));
-    await settle(t);
-    await t.tap(button('Auflösen'));
-    await settle(t);
-    expect(find.text('10 Felder vor'), findsOneWidget);
-    await t.tap(button('Zur Karte'));
-    await settle(t);
-    expect(g.teams.first.score, 10);
+  testWidgets('Wavelength: geheime Stelle, Hinweis, raten, Punkte, nie eine Karte', (t) async {
+    final g = game(GameMode.wavelength, rounds: 1);
+    await show(t, WavelengthScreen(game: g, random: _Middle()));
+    expect(find.text('Runde 1 von 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Position auf der Skala'), findsNothing);
+    for (final team in g.teams.toList()) {
+      expect(find.text(team.name), findsWidgets);
+      await t.tap(button('Bereit'));
+      await settle(t);
+      await t.tap(button('Hinweis gesagt'));
+      await settle(t);
+      if (team == g.teams.last) {
+        final dial = find.bySemanticsLabel('Position auf der Skala');
+        await t.tapAt(t.getTopLeft(dial) + const Offset(5, 160));
+        await settle(t);
+      }
+      await t.tap(button('Auflösen'));
+      await settle(t);
+      expect(find.text(team == g.teams.last ? 'Kein Punkt' : '3 Punkte'), findsOneWidget);
+      await t.tap(button('Weiter'));
+      await settle(t);
+      expect(find.byType(MapScreen), findsNothing);
+      if (team == g.teams.first) expect(find.text('0 Punkte'), findsOneWidget);
+    }
+    expect(find.byType(ResultScreen), findsOneWidget);
+    expect(find.text('3 Punkte'), findsOneWidget);
+    expect(StatisticsService().getAchievements(), contains('bullseye'));
+    expect(StatisticsService().getAchievements(), isNot(contains('speed_demon')));
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Wavelength ist auf dem Start ein eigenes Spiel ohne Blättern', (t) async {
+    await show(t);
+    await t.tap(find.text('Wavelength'));
+    await settle(t);
+    expect(find.text('5 Runden'), findsOneWidget);
+    expect(find.textContaining('Felder'), findsNothing);
+    expect(find.byTooltip('Nächster Modus'), findsNothing);
+    await t.tap(find.text('Ändern'));
+    await settle(t);
+    expect(find.text('Themen'), findsNothing);
+    await t.tap(find.text('Kurz, 3 Runden'));
+    await settle(t);
+    await t.tap(button('Übernehmen'));
+    await settle(t);
+    expect(find.text('3 Runden'), findsOneWidget);
   });
 
   testWidgets('jeder Ton ist da und kommt an der richtigen Stelle', (t) async {
@@ -254,11 +306,35 @@ void main() {
     expect(Figures.has('right'), isFalse);
   });
 
+  testWidgets('Skalen-Enden brechen nicht mitten im Wort um', (t) async {
+    for (final word in {for (final s in scales) ...'${s.$1} ${s.$2}'.split(' ')}) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: word,
+          style: pantoText(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      expect(tp.width, lessThan((320 - 40 - 16) / 2), reason: '$word ${tp.width}');
+    }
+  });
+
+  testWidgets('So geht’s und Statistik passen auf jedes Display', (t) async {
+    for (final size in sizes.values) {
+      for (final page in [const TutorialScreen(), const StatisticsScreen()]) {
+        await t.pumpWidget(const SizedBox());
+        await show(t, page, size);
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+        await settle(t);
+      }
+    }
+  });
+
   testWidgets('kein Begriff bricht mitten im Wort um', (t) async {
     final words = {
       for (final list in categoryWords.values)
         for (final term in list) ...term.split(' '),
-      'Flughafen',
+      for (final term in [...soundWords, ...tabooCards.keys]) ...term.split(' '),
     };
     for (final width in [272.0, 350.0]) {
       for (final word in words) {
@@ -292,6 +368,8 @@ void main() {
         await show(t, null, size);
         if (mode == GameMode.mix) {
           await t.tap(button('Spielen'));
+        } else if (mode == GameMode.wavelength) {
+          await t.tap(find.text(mode.label));
         } else {
           await t.scrollUntilVisible(find.text(mode.label), 120, scrollable: find.byType(Scrollable).last);
           await settle(t);
@@ -302,7 +380,16 @@ void main() {
         await settle(t);
         await t.tap(button('Los geht’s'));
         await settle(t);
-        if (mode == GameMode.wavelength) return;
+        if (mode == GameMode.wavelength) {
+          for (var i = 0; i < 6; i++) {
+            for (final b in ['Bereit', 'Hinweis gesagt', 'Auflösen', 'Weiter']) {
+              await t.tap(button(b));
+              await settle(t);
+            }
+          }
+          expect(find.text('Runde 3 von 5'), findsOneWidget);
+          return;
+        }
         await t.tap(button('Bereit'));
         await settle(t);
         for (var i = 0; i < 12; i++) {

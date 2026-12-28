@@ -83,17 +83,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _buildSettingsItem(
                 icon: Icons.bar_chart,
                 title: 'Statistiken',
-                subtitle: 'Deine Spielstatistiken ansehen',
+                subtitle: 'Eure Spiele und Erfolge',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const StatisticsScreen())),
               ),
               _buildSettingsItem(
                 icon: Icons.school,
                 title: 'So geht’s',
-                subtitle: 'Der Ablauf in fünf Schritten',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const TutorialScreen(gameMode: 'Allgemein')),
-                ),
+                subtitle: 'Die zwei Spiele kurz erklärt',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const TutorialScreen())),
               ),
             ]),
             SizedBox(height: 20.h),

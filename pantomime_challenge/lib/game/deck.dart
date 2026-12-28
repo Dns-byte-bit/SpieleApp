@@ -15,26 +15,33 @@ class WordCard {
   final String? challenge;
 }
 
-/// Zieht die Karten für ein Spiel. Tabu hat einen eigenen Stapel, weil nur
-/// diese Begriffe verbotene Wörter haben.
+/// Zieht die Karten für ein Spiel. Tabu und Geräusche haben eigene Stapel,
+/// weil nicht jeder Begriff dafür taugt.
 class Deck {
   Deck({required this.mode, required Iterable<String> categories, this.withChallenges = false, Random? random})
     : _random = random ?? Random() {
     final words = {for (final c in categories) ...?categoryWords[c]};
-    _words = _Pile(words.isEmpty ? categoryWords['Alltag']!.toSet() : words, _random);
+    _words = _Pile(words.isEmpty ? {for (final w in categoryWords.values) ...w} : words, _random);
+    _sounds = _Pile(soundWords, _random);
     _taboo = _Pile(tabooCards.keys, _random);
   }
 
   final GameMode mode;
   final bool withChallenges;
   final Random _random;
-  late final _Pile _words, _taboo;
+  late final _Pile _words, _sounds, _taboo;
   String? _last;
 
   WordCard draw() {
     final cardMode = mode == GameMode.mix ? GameMode.mixable[_random.nextInt(GameMode.mixable.length)] : mode;
     final taboo = cardMode == GameMode.taboo;
-    final term = _last = (taboo ? _taboo : _words).draw(_last);
+    final term = _last =
+        (taboo
+                ? _taboo
+                : cardMode == GameMode.sound
+                ? _sounds
+                : _words)
+            .draw(_last);
     return WordCard(
       term,
       cardMode,

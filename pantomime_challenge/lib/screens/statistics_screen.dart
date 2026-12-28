@@ -16,7 +16,6 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   final StatisticsService _statisticsService = StatisticsService();
   Map<String, dynamic> _statistics = {};
-  List<Map<String, dynamic>> _highScores = [];
   List<String> _achievements = [];
 
   @override
@@ -29,7 +28,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     await _statisticsService.initialize();
     setState(() {
       _statistics = _statisticsService.getStatistics();
-      _highScores = _statisticsService.getHighScores();
       _achievements = _statisticsService.getAchievements();
     });
   }
@@ -55,48 +53,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // High Scores
-            if (_highScores.isNotEmpty) ...[
-              Text(
-                'Bestwerte',
-                style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-              ),
-              SizedBox(height: 10.h),
-              ..._highScores.map(
-                (score) => Container(
-                  margin: EdgeInsets.only(bottom: 10.h),
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _modeName(score['gameMode'] as String?),
-                            style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                          Text(
-                            '${score['score']} Felder',
-                            style: pantoText(fontSize: 14.sp, color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                      Icon(Icons.emoji_events, color: Colors.amber, size: 32.sp),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(height: 30.h),
-            ],
-
             // Allgemeine Statistiken
             Text(
-              'Allgemeine Statistiken',
+              'Eure Spiele',
               style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
             ),
             SizedBox(height: 10.h),
@@ -111,8 +70,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   _buildStatRow('Alle Spiele', '${_statistics['total_games'] ?? 0}'),
                   SizedBox(height: 10.h),
                   for (final m in GameMode.values) ...[
-                    _buildStatRow(m.label, '${_statistics['${statisticsKey(m)}_games'] ?? 0}'),
                     Divider(color: Colors.white.withValues(alpha: .2)),
+                    _buildStatRow(m.label, _modeStats(m)),
                   ],
                 ],
               ),
@@ -141,15 +100,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  String _modeName(String? key) {
-    for (final m in GameMode.values) {
-      if (statisticsKey(m) == key) return m.label;
-    }
-    return switch (key) {
-      'CharadeMaster_TimeMode' => 'Mix auf Zeit',
-      'TeamBattle' || 'TeamBattle_TimeMode' => 'Team Battle',
-      _ => 'Spiel',
-    };
+  String _modeStats(GameMode m) {
+    final games = _statistics['${statisticsKey(m)}_games'] as int? ?? 0;
+    final best = _statistics['${statisticsKey(m)}_high_score'] as int? ?? 0;
+    if (best == 0) return '$games';
+    return '$games, Rekord $best ${m.usesMap ? 'Felder' : 'Punkte'}';
   }
 
   Widget _buildStatRow(String label, String value) {
@@ -173,44 +128,51 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       {
         'id': 'first_game',
         'title': 'Erstes Spiel',
-        'description': 'Spiele dein erstes Spiel',
+        'description': 'Spielt euer erstes Spiel',
         'icon': Icons.play_arrow,
         'color': Colors.blue,
       },
       {
         'id': 'ten_games',
         'title': 'Veteran',
-        'description': 'Spiele 10 Spiele',
+        'description': 'Spielt 10 Spiele',
         'icon': Icons.star,
         'color': Colors.amber,
       },
       {
         'id': 'fifty_games',
         'title': 'Meister',
-        'description': 'Spiele 50 Spiele',
+        'description': 'Spielt 50 Spiele',
         'icon': Icons.stars,
         'color': Colors.deepPurple,
       },
       {
         'id': 'high_score',
         'title': 'Weit gekommen',
-        'description': 'Lauf 20 Felder in einem Spiel',
+        'description': 'Lauft 20 Felder in einem Spiel',
         'icon': Icons.emoji_events,
         'color': Colors.purple,
       },
       {
         'id': 'perfect_round',
-        'title': 'Perfekte Runde',
-        'description': 'Löst 10 Wörter in einem Zug',
+        'title': 'Perfekter Zug',
+        'description': 'Erratet 10 Begriffe in einem Zug',
         'icon': Icons.check_circle,
         'color': Colors.green,
       },
       {
         'id': 'speed_demon',
         'title': 'Blitzschnell',
-        'description': 'Löst 5 Wörter in 30 Sekunden',
+        'description': 'Erratet 5 Begriffe in 30 Sekunden',
         'icon': Icons.speed,
         'color': Colors.red,
+      },
+      {
+        'id': 'bullseye',
+        'title': 'Volltreffer',
+        'description': 'Holt 3 Punkte auf einmal in Wavelength',
+        'icon': Icons.gps_fixed,
+        'color': Colors.lightGreen,
       },
       {
         'id': 'team_player',

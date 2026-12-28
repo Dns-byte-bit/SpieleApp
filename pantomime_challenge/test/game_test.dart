@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
 import 'package:pantomime_challenge/game/deck.dart';
@@ -123,20 +124,66 @@ void main() {
     expect(GameMode.mixable, contains(GameMode.taboo));
     for (final c in cards) {
       expect(c.challenge != null, c.mode == GameMode.pantomime);
-      expect(c.forbidden, hasLength(c.mode == GameMode.taboo ? 5 : 0), reason: c.term);
+      expect(c.forbidden, hasLength(c.mode == GameMode.taboo ? 3 : 0), reason: c.term);
     }
   });
 
-  test('Tabu-Karten: fünf verschiedene Wörter, keins verrät den Begriff', () {
+  test('Tabu-Karten: drei verschiedene Wörter, keins verrät den Begriff', () {
     tabooCards.forEach((term, words) {
-      expect(words.toSet(), hasLength(5), reason: term);
+      expect(words.toSet(), hasLength(3), reason: term);
       expect(words.map((w) => w.toLowerCase()), isNot(contains(term.toLowerCase())));
     });
   });
 
-  test('Wavelength: je näher, desto mehr Punkte', () {
-    expect(wavelengthPoints(.5, .5), 10);
-    expect(wavelengthPoints(.2, .5), 7);
-    expect(wavelengthPoints(0, 1), 0);
+  test('Wavelength: 3 Punkte bei Volltreffer, daneben weniger, weit weg keine', () {
+    expect(wavelengthPoints(.5, .5), 3);
+    expect(wavelengthPoints(.45, .5), 3);
+    expect(wavelengthPoints(.6, .5), 2);
+    expect(wavelengthPoints(.3, .5), 1);
+    expect(wavelengthPoints(.2, .5), 0);
+  });
+
+  test('Wavelength endet nach festen Runden, egal wie viele Punkte', () {
+    final g = newGame(mode: GameMode.wavelength, fields: 2);
+    for (var i = 0; i < 9; i++) {
+      g.commitTurn(points: 3);
+      expect(g.finished, isFalse, reason: 'Zug ${i + 1}');
+    }
+    g.commitTurn(points: 2);
+    expect(g.finished, isTrue);
+    expect(g.round, 5);
+    expect(g.winners.single.name, 'T0');
+  });
+
+  test('ist ein Team im Ziel, ist die Runde als letzte erkennbar', () {
+    final g = newGame(fields: 12)..commitTurn(points: 5);
+    expect(g.lastRound, isFalse);
+    g
+      ..commitTurn(points: 5)
+      ..commitTurn(points: 8);
+    expect(g.lastRound, isTrue);
+    expect(g.finished, isFalse);
+  });
+
+  test('Geräusche nur mit Begriffen, die man hören kann', () {
+    for (final mode in [GameMode.sound, GameMode.mix]) {
+      final d = Deck(mode: mode, categories: const ['Berufe'], random: Random(2));
+      for (var i = 0; i < 200; i++) {
+        final c = d.draw();
+        if (c.mode == GameMode.sound) expect(soundWords, contains(c.term));
+      }
+    }
+  });
+
+  test('Begriffe sind kurz, einfach und nicht doppelt', () {
+    for (final list in [...categoryWords.values, soundWords, tabooCards.keys.toList()]) {
+      expect(list.length, greaterThanOrEqualTo(40));
+      expect(list.toSet(), hasLength(list.length));
+      for (final w in list) {
+        expect(w.split(' ').length, lessThanOrEqualTo(2), reason: w);
+        expect(w.length, lessThanOrEqualTo(20), reason: w);
+      }
+    }
+    expect(scales.map((s) => {s.$1, s.$2}).every((s) => s.length == 2), isTrue);
   });
 }

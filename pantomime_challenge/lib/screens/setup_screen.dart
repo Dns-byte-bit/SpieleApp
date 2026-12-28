@@ -28,13 +28,17 @@ class _SetupScreenState extends State<SetupScreen> {
   late final PageController _pages;
   final List<Team> _teams = [Team(teamNames[0], 0), Team(teamNames[1], 1)];
 
+  /// Wavelength ist ein eigenes Spiel, dort gibt es nichts zu blättern.
+  late final List<GameMode> _modes = widget.mode.usesMap ? GameMode.onMap : [widget.mode];
+
   GameMode get _mode => _settings.mode;
+  int get _index => _modes.indexOf(_mode);
 
   @override
   void initState() {
     super.initState();
     _settings = GameSettings(mode: widget.mode, seconds: SettingsService().timerSeconds);
-    _pages = PageController(initialPage: _mode.index);
+    _pages = PageController(initialPage: _index);
   }
 
   @override
@@ -44,7 +48,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   void _goTo(int page) {
-    if (page < 0 || page >= GameMode.values.length) return;
+    if (page < 0 || page >= _modes.length) return;
     _pages.animateToPage(page, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
@@ -65,18 +69,21 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Future<void> _start() async {
     final game = Game(teams: [for (final t in _teams) Team(t.name, t.colorIndex)], settings: _settings);
-    Navigator.push(
-      context,
-      pantoRoute(_mode == GameMode.wavelength ? WavelengthScreen(game: game) : PlayScreen(game: game)),
-    );
+    Navigator.push(context, pantoRoute(_mode.usesMap ? PlayScreen(game: game) : WavelengthScreen(game: game)));
   }
 
   String get _summary {
-    final n = _settings.categories.length;
+    if (!_mode.usesMap) return '${_settings.rounds} Runden';
+    final c = _settings.categories;
     return [
-      if (_mode.usesTimer) '${_settings.seconds} s',
+      '${_settings.seconds} s',
       '${_settings.fields} Felder',
-      if (_mode.usesCategories) n == 1 ? _settings.categories.first : '$n Kategorien',
+      if (_mode.usesCategories)
+        switch (c.length) {
+          0 => 'alle Themen',
+          1 => c.first,
+          final n => '$n Themen',
+        },
     ].join(', ');
   }
 
@@ -98,9 +105,9 @@ class _SetupScreenState extends State<SetupScreen> {
                       PageView.builder(
                         controller: _pages,
                         clipBehavior: Clip.none,
-                        onPageChanged: (i) => setState(() => _settings = _settings.copyWith(mode: GameMode.values[i])),
-                        itemCount: GameMode.values.length,
-                        itemBuilder: (_, i) => _ModePage(GameMode.values[i]),
+                        onPageChanged: (i) => setState(() => _settings = _settings.copyWith(mode: _modes[i])),
+                        itemCount: _modes.length,
+                        itemBuilder: (_, i) => _ModePage(_modes[i]),
                       ),
                       Positioned(
                         left: 10,
@@ -115,20 +122,20 @@ class _SetupScreenState extends State<SetupScreen> {
                               onPressed: () => Navigator.pop(context),
                             ),
                             const Spacer(),
-                            RoundIcon(
-                              Icons.chevron_left_rounded,
-                              label: 'Voriger Modus',
-                              color: fg,
-                              onPressed: _mode.index == 0 ? null : () => _goTo(_mode.index - 1),
-                            ),
-                            RoundIcon(
-                              Icons.chevron_right_rounded,
-                              label: 'Nächster Modus',
-                              color: fg,
-                              onPressed: _mode.index == GameMode.values.length - 1
-                                  ? null
-                                  : () => _goTo(_mode.index + 1),
-                            ),
+                            if (_modes.length > 1) ...[
+                              RoundIcon(
+                                Icons.chevron_left_rounded,
+                                label: 'Voriger Modus',
+                                color: fg,
+                                onPressed: _index == 0 ? null : () => _goTo(_index - 1),
+                              ),
+                              RoundIcon(
+                                Icons.chevron_right_rounded,
+                                label: 'Nächster Modus',
+                                color: fg,
+                                onPressed: _index == _modes.length - 1 ? null : () => _goTo(_index + 1),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -379,8 +386,8 @@ class _OptionsSheetState extends State<_OptionsSheet> {
   void _toggleCategory(String c) {
     final next = {..._s.categories};
     if (!next.remove(c)) next.add(c);
-    if (next.isEmpty) return; // mindestens eine Kategorie
-    setState(() => _s = _s.copyWith(categories: next));
+    final all = next.length == categoryWords.length;
+    setState(() => _s = _s.copyWith(categories: all ? const {} : next));
   }
 
   Widget _group(String title, List<Widget> chips) => Padding(
@@ -402,7 +409,16 @@ class _OptionsSheetState extends State<_OptionsSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_s.mode.usesTimer)
+      if (!_s.mode.usesMap)
+        _group('Runden', [
+          for (final (name, r) in const [('Kurz', 3), ('Mittel', 5), ('Lang', 8)])
+            PickChip(
+              label: '$name, $r Runden',
+              selected: _s.rounds == r,
+              onTap: () => setState(() => _s = _s.copyWith(rounds: r)),
+            ),
+        ]),
+      if (_s.mode.usesMap) ...[
         _group('Zeit pro Zug', [
           for (final s in const [30, 60, 90, 120])
             PickChip(
@@ -411,16 +427,22 @@ class _OptionsSheetState extends State<_OptionsSheet> {
               onTap: () => setState(() => _s = _s.copyWith(seconds: s)),
             ),
         ]),
-      _group('Strecke', [
-        for (final (name, f) in const [('Kurz', 12), ('Mittel', 20), ('Lang', 30)])
-          PickChip(
-            label: '$name, $f Felder',
-            selected: _s.fields == f,
-            onTap: () => setState(() => _s = _s.copyWith(fields: f)),
-          ),
-      ]),
+        _group('Strecke', [
+          for (final (name, f) in const [('Kurz', 12), ('Mittel', 20), ('Lang', 30)])
+            PickChip(
+              label: '$name, $f Felder',
+              selected: _s.fields == f,
+              onTap: () => setState(() => _s = _s.copyWith(fields: f)),
+            ),
+        ]),
+      ],
       if (_s.mode.usesCategories)
-        _group('Kategorien', [
+        _group('Themen', [
+          PickChip(
+            label: 'Alle',
+            selected: _s.categories.isEmpty,
+            onTap: () => setState(() => _s = _s.copyWith(categories: const {})),
+          ),
           for (final c in categoryWords.keys)
             PickChip(label: c, selected: _s.categories.contains(c), onTap: () => _toggleCategory(c)),
         ]),
@@ -435,11 +457,11 @@ class _OptionsSheetState extends State<_OptionsSheet> {
             hoverColor: Colors.transparent,
             onChanged: (v) => setState(() => _s = _s.copyWith(challenges: v)),
             title: Text(
-              'Challenge-Karten',
+              'Extra-Aufgaben',
               style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
             ),
             subtitle: Text(
-              'Zu jeder Pantomime eine Zusatzaufgabe',
+              'Zum Beispiel: Pantomime in Zeitlupe',
               style: pantoText(fontSize: 15, color: PantoColors.muted),
             ),
           ),

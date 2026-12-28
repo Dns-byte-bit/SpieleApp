@@ -9,7 +9,7 @@ class Team {
   String name;
   final int colorIndex;
 
-  /// Gelaufene Felder, auch über das Ziel hinaus.
+  /// Gelaufene Felder, auch über das Ziel hinaus. In Wavelength die Punkte.
   int score = 0;
 }
 
@@ -34,7 +34,8 @@ class GameSettings {
     required this.mode,
     this.seconds = 60,
     this.fields = 20,
-    this.categories = const {'Alltag', 'Tiere', 'Berufe'},
+    this.rounds = 5,
+    this.categories = const {},
     this.challenges = false,
   });
 
@@ -43,17 +44,29 @@ class GameSettings {
 
   /// Länge der Strecke. Wer das letzte Feld erreicht, ist im Ziel.
   final int fields;
+
+  /// Runden in Wavelength. Danach gewinnt, wer die meisten Punkte hat.
+  final int rounds;
+
+  /// Leer heißt: alle.
   final Set<String> categories;
   final bool challenges;
 
-  GameSettings copyWith({GameMode? mode, int? seconds, int? fields, Set<String>? categories, bool? challenges}) =>
-      GameSettings(
-        mode: mode ?? this.mode,
-        seconds: seconds ?? this.seconds,
-        fields: fields ?? this.fields,
-        categories: categories ?? this.categories,
-        challenges: challenges ?? this.challenges,
-      );
+  GameSettings copyWith({
+    GameMode? mode,
+    int? seconds,
+    int? fields,
+    int? rounds,
+    Set<String>? categories,
+    bool? challenges,
+  }) => GameSettings(
+    mode: mode ?? this.mode,
+    seconds: seconds ?? this.seconds,
+    fields: fields ?? this.fields,
+    rounds: rounds ?? this.rounds,
+    categories: categories ?? this.categories,
+    challenges: challenges ?? this.challenges,
+  );
 }
 
 /// Ein ganzes Spiel: wer ist dran, was wurde erraten, wer führt.
@@ -77,10 +90,13 @@ class Game {
   WordCard? current;
   final List<TurnEntry> turn = [];
 
-  /// Meiste Treffer in einem Zug, für die Erfolge.
+  /// Meiste Treffer in einem Zug, in Wavelength meiste Punkte. Für die Erfolge.
   int bestTurn = 0;
 
   Team get team => teams[_teamIndex];
+
+  /// Ein Team ist im Ziel, diese Runde ist die letzte.
+  bool get lastRound => settings.mode.usesMap ? teams.any((t) => t.score >= settings.fields) : round >= settings.rounds;
 
   /// Feld auf der Karte, höchstens das Ziel.
   int field(Team t) => min(t.score, settings.fields);
@@ -114,16 +130,15 @@ class Game {
     entry.mark = entry.mark == Mark.right ? Mark.skipped : Mark.right;
   }
 
-  /// Rückt das Team vor und gibt weiter. [points] nutzt Wavelength. Ist ein
-  /// Team im Ziel, wird die Runde noch fertig gespielt, damit alle gleich oft
-  /// dran waren.
+  /// Zählt den Zug und gibt weiter. [points] nutzt Wavelength. Die letzte Runde
+  /// wird immer fertig gespielt, damit alle gleich oft dran waren.
   void commitTurn({int? points}) {
     if (finished) return;
     team.score = max(0, team.score + (points ?? turnPoints));
-    bestTurn = max(bestTurn, turnHits);
+    bestTurn = max(bestTurn, points ?? turnHits);
     turn.clear();
     final roundOver = _teamIndex == teams.length - 1;
-    if (roundOver && teams.any((t) => t.score >= settings.fields)) {
+    if (roundOver && lastRound) {
       finished = true;
       return;
     }
@@ -139,5 +154,14 @@ class Game {
   }
 }
 
-/// Punkte in Wavelength: 10 bei Volltreffer, je weiter weg, desto weniger.
-int wavelengthPoints(double guess, double target) => (10 - (guess - target).abs() * 10).round().clamp(0, 10);
+/// Wie weit der Zeiger höchstens neben der Stelle liegen darf, für 3, 2 und 1 Punkt.
+const wavelengthZones = [(3, .05), (2, .12), (1, .20)];
+
+/// Punkte in Wavelength: 3 bei einem Volltreffer, 0 außerhalb der Zonen.
+int wavelengthPoints(double guess, double target) {
+  final off = (guess - target).abs() - 1e-9;
+  for (final (points, reach) in wavelengthZones) {
+    if (off <= reach) return points;
+  }
+  return 0;
+}

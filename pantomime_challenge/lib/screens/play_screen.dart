@@ -225,7 +225,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
         children: [
           _header(
             center: Text(
-              'Runde ${game.round}',
+              game.lastRound ? 'Letzte Runde' : 'Runde ${game.round}',
               style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
             ),
             trailing: RoundIcon(

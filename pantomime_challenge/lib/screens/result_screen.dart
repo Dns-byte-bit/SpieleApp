@@ -2,7 +2,6 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 import '../game/game.dart';
-import '../game/game_mode.dart';
 import '../services/game_recorder.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
@@ -48,7 +47,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final next = Game(teams: [for (final t in game.teams) Team(t.name, t.colorIndex)], settings: game.settings);
     Navigator.pushReplacement(
       context,
-      pantoRoute(next.settings.mode == GameMode.wavelength ? WavelengthScreen(game: next) : PlayScreen(game: next)),
+      pantoRoute(next.settings.mode.usesMap ? PlayScreen(game: next) : WavelengthScreen(game: next)),
     );
   }
 
@@ -96,14 +95,22 @@ class _ResultScreenState extends State<ResultScreen> {
                               ),
                             ),
                             Text(
-                              winners.length == 1 ? 'gewinnt!' : 'Gleich weit gekommen',
+                              winners.length == 1
+                                  ? 'gewinnt!'
+                                  : game.settings.mode.usesMap
+                                  ? 'Gleich weit gekommen'
+                                  : 'Gleich viele Punkte',
                               style: pantoText(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
-                      ScoreList(game.ranking, highlight: winners),
+                      ScoreList(
+                        game.ranking,
+                        highlight: winners,
+                        unit: game.settings.mode.usesMap ? ('Feld', 'Felder') : ('Punkt', 'Punkte'),
+                      ),
                       const SizedBox(height: 12),
                       PillButton(label: 'Nochmal', height: 76, fontSize: 25, onPressed: _again),
                       TextButton(

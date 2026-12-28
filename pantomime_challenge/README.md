@@ -2,11 +2,11 @@
 
 Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
-**Ablauf:** Jeder richtige Begriff ist ein Feld auf der Dschungelkarte. Wer im Ziel ist, gewinnt; die Runde wird noch fertig gespielt. Karte und Figuren kommen aus `tools/render_map.py`.
+**Karte:** Jeder richtige Begriff ist ein Feld auf der Dschungelkarte. Wer im Ziel ist, gewinnt; die Runde wird noch fertig gespielt. Karte und Figuren kommen aus `tools/render_map.py`.
 
-**Modi:** Mix (Hauptspiel: Pantomime, Zeichnen, Erklären, Tabu und Geräusche im Wechsel), dazu jede Art einzeln und Wavelength.
+**Zwei Spiele:** Im Begriffe-Spiel (Mix, Pantomime, Zeichnen, Erklären, Tabu, Geräusche) rät ein Team auf Zeit und läuft für jeden Treffer ein Feld auf der Karte. Wavelength ist ein eigenes Spiel ohne Zeit und ohne Karte: Hinweis geben, Stelle auf der Skala finden, Punkte sammeln.
 
-**Ablauf:** Modus wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Runden, Kategorien und Challenge-Karten lassen sich unter „Ändern“ anpassen.
+**Ablauf:** Spiel wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Strecke, Themen und Extra-Aufgaben (bei Wavelength: Runden) lassen sich unter „Ändern“ anpassen.
 
 **Figuren:** Eigene Bilder kommen nach `assets/figures`, siehe [Anleitung](assets/figures/LIESMICH.md).
 

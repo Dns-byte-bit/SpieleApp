@@ -194,10 +194,13 @@ class TeamDot extends StatelessWidget {
 
 /// Tabelle der Teams, führendes Team zuerst.
 class ScoreList extends StatelessWidget {
-  const ScoreList(this.teams, {super.key, this.highlight = const []});
+  const ScoreList(this.teams, {super.key, this.highlight = const [], required this.unit});
 
   final List<Team> teams;
   final List<Team> highlight;
+
+  /// Einzahl und Mehrzahl, etwa Punkt und Punkte.
+  final (String, String) unit;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -227,10 +230,11 @@ class ScoreList extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
-                '${t.score}',
+                '${t.score} ${t.score == 1 ? unit.$1 : unit.$2}',
                 style: pantoText(
-                  fontSize: 26,
+                  fontSize: 21,
                   fontWeight: FontWeight.w700,
                   color: highlight.contains(t) ? PantoColors.ink : Colors.white,
                 ),

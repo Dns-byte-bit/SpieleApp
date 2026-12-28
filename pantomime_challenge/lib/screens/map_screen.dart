@@ -108,7 +108,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   String get _hint {
     final left = _goal - _to;
     if (left > 0) return left == 1 ? 'Noch 1 Feld bis zum Ziel' : 'Noch $left Felder bis zum Ziel';
-    return game.finished || widget.moved == null ? 'Im Ziel!' : 'Im Ziel! Die Runde geht noch zu Ende.';
+    return game.finished || widget.moved == null ? 'Im Ziel!' : 'Im Ziel! Die anderen dürfen noch einmal.';
   }
 
   @override

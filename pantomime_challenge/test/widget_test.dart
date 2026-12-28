@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantomime_challenge/data/words.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
@@ -36,6 +38,11 @@ Future<void> settle(WidgetTester t) async {
 }
 
 void main() {
+  setUpAll(() async {
+    final font = FontLoader('TitanOne')..addFont(rootBundle.load('assets/fonts/TitanOne-Regular.ttf'));
+    await font.load();
+  });
+
   setUp(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -149,6 +156,37 @@ void main() {
     expect(Figures.path('hello'), 'assets/figures/hello.webp');
     expect(Figures.has('win'), isTrue);
     expect(Figures.has('right'), isFalse);
+  });
+
+  testWidgets('kein Begriff bricht mitten im Wort um', (t) async {
+    final words = {
+      for (final list in categoryWords.values)
+        for (final term in list) ...term.split(' '),
+      'Flughafen',
+    };
+    for (final width in [272.0, 350.0]) {
+      for (final word in words) {
+        await t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: width,
+                  height: 200,
+                  child: Center(child: BigWord(word, max: 76)),
+                ),
+              ),
+            ),
+          ),
+        );
+        final p = t.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(word), matching: find.byType(RichText)),
+        );
+        final tops = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: word.length)).map((b) => b.top);
+        // Bindestriche sind erlaubte Trennstellen.
+        if (!word.contains(RegExp('[-/–]'))) expect(tops.toSet().length, 1, reason: '$word bei $width');
+      }
+    }
   });
 
   // Ein Überlauf lässt den Test von selbst scheitern.

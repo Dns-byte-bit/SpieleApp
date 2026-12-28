@@ -153,7 +153,7 @@ class BigWord extends StatelessWidget {
   final Color color;
 
   static TextStyle _style(double size, Color color) =>
-      pantoText(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1.02);
+      pantoText(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1.02, letterSpacing: 0);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -166,7 +166,7 @@ class BigWord extends StatelessWidget {
         final fitsHeight = tp.height <= box.maxHeight;
         tp.text = TextSpan(text: text.replaceAll(' ', '\n'), style: _style(size, color));
         tp.layout();
-        if (fitsHeight && tp.width <= box.maxWidth) break;
+        if (fitsHeight && tp.width <= box.maxWidth - 1) break;
       }
       tp.dispose();
       return Text(text, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: _style(size, color));

@@ -14,7 +14,7 @@ enum GameMode {
   explain('Erklären', 'Umschreib es, ohne es zu nennen.', Color(0xFF0F8F54), true),
   taboo('Tabu', 'Drei Wörter sind verboten.', Color(0xFF7A35E0), true),
   sound('Geräusche', 'Nur Geräusche, keine Sprache.', Color(0xFFFFB21E), false),
-  wavelength('Wavelength', 'Eine Person stellt den Zeiger ein, ihr Team rät, wo er steht.', Color(0xFFB4DC2A), false);
+  wavelength('Wavelength', 'Tippt etwas ein und zeigt, wo es liegt. Das Team rät.', Color(0xFFB4DC2A), false);
 
   const GameMode(this.label, this.tagline, this.color, this.dark);
 

@@ -219,6 +219,6 @@ void main() {
         expect(w.length, lessThanOrEqualTo(20), reason: w);
       }
     }
-    expect(scales.map((s) => {s.$1, s.$2}).every((s) => s.length == 2), isTrue);
+    expect(scales.expand((s) => [s.$1, s.$2]).toSet(), hasLength(scales.length * 2));
   });
 }

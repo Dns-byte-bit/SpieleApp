@@ -229,7 +229,10 @@ void main() {
       await t.tap(button('Bereit'));
       await settle(t);
       final dial = find.bySemanticsLabel('Position auf der Skala');
-      await t.tap(button('Verdecken'), warnIfMissed: false);
+      expect(button('Erst etwas eintippen'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'Lava');
+      await t.pump();
+      await t.tap(button('Jetzt den Zeiger einstellen'));
       await settle(t);
       expect(button('Auflösen'), findsNothing, reason: 'erst einstellen');
       await t.tapAt(t.getTopLeft(dial) + const Offset(5, 160));
@@ -238,6 +241,7 @@ void main() {
       await t.tap(button('Verdecken'));
       await settle(t);
       expect(t.getSemantics(dial).value, '50 Prozent', reason: 'die Stelle bleibt geheim');
+      expect(find.text('Lava'), findsOneWidget, reason: 'das Team sieht den Begriff');
       if (team == g.teams.first) {
         await t.tapAt(t.getTopLeft(dial) + const Offset(5, 160));
         await settle(t);
@@ -255,6 +259,22 @@ void main() {
     expect(StatisticsService().getAchievements(), contains('bullseye'));
     expect(StatisticsService().getAchievements(), isNot(contains('speed_demon')));
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Wavelength: mit offener Tastatur sieht man Feld und beide Enden', (t) async {
+    for (final (size, keyboard) in [(const Size(320, 568), 253.0), (const Size(390, 844), 336.0)]) {
+      await t.pumpWidget(const SizedBox());
+      await show(t, WavelengthScreen(game: game(GameMode.wavelength)), size);
+      await t.tap(button('Bereit'));
+      await settle(t);
+      await t.tap(find.byType(TextField));
+      t.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await settle(t);
+      final field = t.getRect(find.byType(TextField));
+      expect(field.bottom, lessThanOrEqualTo(t.getRect(find.byType(PillButton)).top));
+      expect(field.top, greaterThan(90), reason: 'über dem Feld stehen die Enden der Skala');
+      t.view.resetViewInsets();
+    }
   });
 
   testWidgets('auf dem Start stehen genau zwei Spiele, Wavelength ohne Felder', (t) async {
@@ -421,13 +441,13 @@ void main() {
           for (var i = 0; i < 6; i++) {
             for (final b in ['Bereit', 'Verdecken', 'Auflösen', 'Weiter']) {
               if (b == 'Verdecken') {
+                await t.enterText(find.byType(TextField), 'Weltmeisterschaft');
                 await t.tapAt(t.getCenter(find.bySemanticsLabel('Position auf der Skala')));
                 await settle(t);
               }
               if (b == 'Verdecken' || b == 'Auflösen') {
                 final scroll = t.state<ScrollableState>(find.byType(Scrollable).first).position;
-                expect(scroll.maxScrollExtent, lessThan(56), reason: '$b: höchstens „Andere Skala“ liegt tiefer');
-                if (b == 'Auflösen') expect(scroll.maxScrollExtent, 0, reason: 'ganze Skala sichtbar');
+                expect(scroll.maxScrollExtent, 0, reason: '$b: alles sichtbar');
               }
               await t.tap(button(b));
               await settle(t);

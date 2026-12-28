@@ -45,9 +45,9 @@ class TutorialScreen extends StatelessWidget {
                 mode: GameMode.wavelength,
                 title: 'Wavelength',
                 steps: [
-                  'Eine Person sieht eine Skala, zum Beispiel von Kalt bis Heiß, und denkt sich etwas dazu aus.',
-                  'Sie stellt den Zeiger heimlich dorthin, wo es für sie liegt. „Badewanne“ wäre etwa in der Mitte.',
-                  'Sie sagt das Wort laut. Ihr Team stellt den Zeiger ein. Je näher, desto mehr Punkte, höchstens 3.',
+                  'Eine Person sieht eine Skala, zum Beispiel von Kalt bis Heiß, und tippt etwas dazu ein: „Badewanne“.',
+                  'Sie stellt den Zeiger heimlich dorthin, wo das für sie liegt, und tippt auf „Verdecken“.',
+                  'Ihr Team sieht den Begriff und stellt den Zeiger ein. Je näher, desto mehr Punkte, höchstens 3.',
                   'Nach der letzten Runde gewinnt das Team mit den meisten Punkten.',
                 ],
               ),

@@ -14,8 +14,8 @@ import 'result_screen.dart';
 
 enum _Step { ready, place, guess, reveal }
 
-/// Wavelength: Eine Person denkt sich etwas aus und stellt heimlich ein, wo es
-/// auf der Skala liegt. Ihr Team versucht, dieselbe Stelle zu treffen.
+/// Wavelength: Eine Person tippt einen Begriff ein und stellt heimlich ein, wo er
+/// auf der Skala liegt. Ihr Team sieht den Begriff und rät die Stelle.
 /// Es gibt Punkte, keine Karte und keine Zeit.
 class WavelengthScreen extends StatefulWidget {
   const WavelengthScreen({super.key, required this.game});
@@ -27,8 +27,9 @@ class WavelengthScreen extends StatefulWidget {
 }
 
 class _WavelengthScreenState extends State<WavelengthScreen> {
-  final List<(String, String)> _pile = [];
-  late (String, String) _scale = _nextScale();
+  final List<(String, String, String)> _pile = [];
+  late (String, String, String) _scale = _nextScale();
+  final _word = TextEditingController();
   _Step _step = _Step.ready;
 
   /// Heimlich eingestellte Stelle. Leer, bis der Zeiger bewegt wurde.
@@ -36,12 +37,30 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   double _guess = .5;
 
   double get _target => _placed ?? .5;
+  String get _term => _word.text.trim();
 
   Game get game => widget.game;
 
-  (String, String) _nextScale() {
+  (String, String, String) _nextScale() {
     if (_pile.isEmpty) _pile.addAll([...scales]..shuffle());
     return _pile.removeLast();
+  }
+
+  @override
+  void dispose() {
+    _word.dispose();
+    super.dispose();
+  }
+
+  void _otherScale() => setState(() {
+    _scale = _nextScale();
+    _word.clear();
+    _placed = null;
+  });
+
+  void _cover() {
+    FocusScope.of(context).unfocus();
+    setState(() => _step = _Step.guess);
   }
 
   Future<void> _leave() async {
@@ -66,6 +85,7 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
     }
     setState(() {
       _scale = _nextScale();
+      _word.clear();
       _placed = null;
       _guess = .5;
       _step = _Step.ready;
@@ -99,7 +119,15 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
                             style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: PantoColors.ink),
                           ),
                         ),
-                        const SizedBox(width: 48),
+                        if (_step == _Step.place)
+                          RoundIcon(
+                            Icons.refresh_rounded,
+                            label: 'Andere Skala',
+                            color: PantoColors.ink,
+                            onPressed: _otherScale,
+                          )
+                        else
+                          const SizedBox(width: 48),
                       ],
                     ),
                     Expanded(
@@ -124,10 +152,14 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
                         onPressed: () => setState(() => _step = _Step.place),
                       ),
                       _Step.place => PillButton(
-                        label: 'Verdecken',
+                        label: _term.isEmpty
+                            ? 'Erst etwas eintippen'
+                            : _placed == null
+                            ? 'Jetzt den Zeiger einstellen'
+                            : 'Verdecken',
                         height: 76,
                         fontSize: 25,
-                        onPressed: _placed == null ? null : () => setState(() => _step = _Step.guess),
+                        onPressed: _term.isEmpty || _placed == null ? null : _cover,
                       ),
                       _Step.guess => PillButton(label: 'Auflösen', height: 76, fontSize: 25, onPressed: _reveal),
                       _Step.reveal => PillButton(label: 'Weiter', height: 76, fontSize: 25, onPressed: _next),
@@ -143,8 +175,8 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   );
 
   /// Auf kleinen Displays einzeilig, damit die ganze Skala zu sehen ist.
-  Widget _title(String text) => SizedBox(
-    height: MediaQuery.sizeOf(context).height < 640 ? 48 : 96,
+  Widget _title(String text, {bool oneLine = false}) => SizedBox(
+    height: MediaQuery.sizeOf(context).height < 640 || oneLine ? 48 : 96,
     width: double.infinity,
     child: Center(child: BigWord(text, max: 52, color: PantoColors.ink)),
   );
@@ -173,20 +205,20 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   List<Widget> _play() {
     final points = wavelengthPoints(_guess, _target);
     final (title, hint) = switch (_step) {
-      _Step.guess => ('Wo liegt es?', 'Sag dein Wort laut und gib das Handy deinem Team. Ihr stellt den Zeiger ein.'),
+      _Step.guess => (_term, 'Handy an das Team. Wo liegt das? Stellt den Zeiger ein.'),
       _Step.reveal => switch (points) {
-        3 => ('3 Punkte', 'Volltreffer!'),
-        2 => ('2 Punkte', 'Fast genau getroffen.'),
-        1 => ('1 Punkt', 'Gerade noch dran.'),
-        _ => ('Kein Punkt', 'Das war zu weit weg.'),
+        3 => ('3 Punkte', '„$_term“: Volltreffer!'),
+        2 => ('2 Punkte', '„$_term“: fast genau getroffen.'),
+        1 => ('1 Punkt', '„$_term“: gerade noch dran.'),
+        _ => ('Kein Punkt', '„$_term“: Das war zu weit weg.'),
       },
-      _ => ('Denk dir was aus', 'Zum Beispiel ein Essen oder einen Star. Stell heimlich ein, wo das für dich liegt.'),
+      _ => ('Denk dir was aus', 'Tipp es ein und zeig, wo es liegt.'),
     };
     return [
-      _title(title),
+      _title(title, oneLine: _step == _Step.place),
       const SizedBox(height: 6),
       _text(hint),
-      const SizedBox(height: 24),
+      const SizedBox(height: 14),
       _Dial(
         value: _step == _Step.place ? _target : _guess,
         target: _step == _Step.reveal ? _target : null,
@@ -206,20 +238,22 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
         ],
       ),
       if (_step == _Step.place) ...[
-        const SizedBox(height: 14),
-        TextButton(
-          onPressed: () => setState(() {
-            _scale = _nextScale();
-            _placed = null;
-          }),
-          style: TextButton.styleFrom(minimumSize: const Size(0, 48), foregroundColor: PantoColors.ink),
-          child: Text(
-            'Andere Skala',
-            style: pantoText(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: PantoColors.ink,
-            ).copyWith(decoration: TextDecoration.underline, decorationThickness: 1.6),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _word,
+          maxLength: 24,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
+          decoration: InputDecoration(
+            hintText: 'Zum Beispiel ${_scale.$3}',
+            hintStyle: pantoText(fontSize: 20, color: PantoColors.muted),
+            counterText: '',
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
           ),
         ),
       ],

@@ -3,6 +3,9 @@
   pip install bpy pillow
   python tools/render_objects.py ORDNER_MIT_SCHRIFT/TitanOne.ttf ZIEL [--preview] name ...
 
+Der Name `icon` baut aus dem P das App-Icon (assets/icon). Danach
+`dart run flutter_launcher_icons` ausführen.
+
 Jedes Objekt kommt freigestellt mit weichem Schatten heraus. Farben stehen
 auch in lib/game/game_mode.dart und sollten dort zusammenpassen.
 """
@@ -281,8 +284,10 @@ def soften(im, color, edge=110):
 def render(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    tint = lin(COLORS['home' if name.startswith('letter_') else OBJECTS[name][1]])
-    if name.startswith('letter_'):
+    tint = lin(COLORS['home' if name.startswith('letter_') or name == 'icon' else OBJECTS[name][1]])
+    if name == 'icon':
+        letter('P', mat(lin(COLORS['home'])))
+    elif name.startswith('letter_'):
         letter(name[-1].upper(), mat(lin(COLORS['home'])))
     else:
         build, color, rot, size = OBJECTS[name]
@@ -316,13 +321,41 @@ def render(name):
     sc.cycles.use_denoising = True
     sc.view_settings.view_transform = 'Standard'
     sc.render.film_transparent = True
-    sc.render.resolution_x = sc.render.resolution_y = 260 if PREVIEW else 900
+    sc.render.resolution_x = sc.render.resolution_y = 260 if PREVIEW else 1500 if name == 'icon' else 900
     png = os.path.join(OUT, name + '.png')
     sc.render.filepath = os.path.abspath(png)
     bpy.ops.render.render(write_still=True)
-    if not PREVIEW:
-        soften(Image.open(png), COLORS['home' if name.startswith('letter_') else OBJECTS[name][1]]).save(png[:-4] + '.webp', quality=90, alpha_quality=95, method=6)
+    if name == 'icon':
+        icon(Image.open(png).convert('RGBA'))
         os.remove(png)
+    elif not PREVIEW:
+        soften(Image.open(png), COLORS['home' if name.startswith('letter_') or name == 'icon' else OBJECTS[name][1]]).save(png[:-4] + '.webp', quality=90, alpha_quality=95, method=6)
+        os.remove(png)
+
+
+def icon(im):
+    """Setzt das P mittig auf Gelb. Die Vordergrund-Datei ist für Android."""
+    a = np.asarray(im).astype(float)
+    ys, xs = np.where(a[..., 3] > 252)
+    cx, cy, h = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2, ys.max() - ys.min()
+    # Warmer statt grauer Schatten
+    shadow = np.clip(1 - a[..., :3].max(-1) / 60, 0, 1) * (a[..., 3] < 253)
+    a[..., :3] += np.array([200, 70, 0]) * shadow[..., None]
+    im = Image.fromarray(a.clip(0, 255).astype('uint8'))
+
+    def place(share, dx=0, dy=0):
+        s = 1024 * share / h
+        c = Image.new('RGBA', (1024, 1024))
+        c.paste(im.resize([round(v * s) for v in im.size], Image.LANCZOS), (round(512 + dx - cx * s), round(512 + dy - cy * s)))
+        return c
+
+    y = np.linspace(0, 1, 1024)[:, None, None]
+    wall = np.array([255, 216, 48]) * (1 - y) + np.array([255, 184, 0]) * y
+    wall = Image.fromarray(wall.repeat(1024, 1).round().astype('uint8')).convert('RGBA')
+    wall.save(os.path.join(OUT, 'app_icon_background.png'))
+    place(.43).save(os.path.join(OUT, 'app_icon_foreground.png'))
+    wall.alpha_composite(place(.68))
+    wall.convert('RGB').save(os.path.join(OUT, 'app_icon.png'))
 
 
 for n in NAMES or [*OBJECTS, *('letter_' + c for c in 'panto')]:

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../ui/theme.dart';
 
 /// Widget für Achievement-Badges
 class AchievementBadge extends StatelessWidget {
@@ -30,11 +30,11 @@ class AchievementBadge extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: unlocked
-              ? color.withOpacity(0.2)
-              : Colors.grey.withOpacity(0.1),
+              ? color.withValues(alpha: 0.2)
+              : Colors.white70.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: unlocked ? color : Colors.grey,
+            color: unlocked ? color : Colors.white70,
             width: 2,
           ),
         ),
@@ -44,7 +44,7 @@ class AchievementBadge extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: unlocked ? color : Colors.grey,
+                color: unlocked ? color : Colors.white70,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -60,18 +60,18 @@ class AchievementBadge extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.poppins(
+                    style: pantoText(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: unlocked ? Colors.white : Colors.grey,
+                      color: unlocked ? Colors.white : Colors.white70,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     description,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: unlocked ? Colors.white70 : Colors.grey,
+                    style: pantoText(
+                      fontSize: 14,
+                      color: unlocked ? Colors.white70 : Colors.white70,
                     ),
                   ),
                 ],

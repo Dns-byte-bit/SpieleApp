@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../ui/theme.dart';
 
 import '../services/premium_service.dart';
 
@@ -31,7 +31,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                 _premiumService.getPrice(PremiumProductType.trendPack);
 
             return Scaffold(
-              backgroundColor: const Color(0xFF1A1A2E),
+              backgroundColor: PantoColors.cobalt,
               body: SafeArea(
                 child: Padding(
                   padding: EdgeInsets.all(20.w),
@@ -41,11 +41,11 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.arrow_back, color: Colors.white),
+                            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                           ),
                           Text(
-                            '🎭 Premium Upgrade',
-                            style: GoogleFonts.poppins(
+                            'Premium Upgrade',
+                            style: pantoText(
                               fontSize: 24.sp,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -59,7 +59,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                         height: 110.w,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                            colors: [PantoColors.yellow, PantoColors.yellow],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -73,8 +73,8 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                       ),
                       SizedBox(height: 20.h),
                       Text(
-                        'Unlock Premium & Trend-Packs',
-                        style: GoogleFonts.poppins(
+                        'Premium & Trend-Packs freischalten',
+                        style: pantoText(
                           fontSize: 26.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -84,9 +84,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                       SizedBox(height: 8.h),
                       Text(
                         'Wähle dein Upgrade – Lifetime, Monatsabo oder Trend-Pack',
-                        style: GoogleFonts.poppins(
+                        style: pantoText(
                           fontSize: 15.sp,
-                          color: Colors.grey[400],
+                          color: Colors.white70,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -135,9 +135,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                             SizedBox(height: 12.h),
                             Text(
                               'Oder andere Optionen:',
-                              style: GoogleFonts.poppins(
+                              style: pantoText(
                                 fontSize: 13.sp,
-                                color: Colors.grey[500],
+                                color: Colors.white70,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -174,9 +174,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                         onPressed: _restorePurchases,
                         child: Text(
                           'Käufe wiederherstellen',
-                          style: GoogleFonts.poppins(
+                          style: pantoText(
                             fontSize: 14.sp,
-                            color: Colors.grey[400],
+                            color: Colors.white70,
                           ),
                         ),
                       ),
@@ -200,9 +200,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
       margin: EdgeInsets.only(bottom: 14.h),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.white.withOpacity(0.18)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
       ),
       child: Row(
         children: [
@@ -210,12 +210,12 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFD700),
+              color: PantoColors.yellow,
               borderRadius: BorderRadius.circular(21.r),
             ),
             child: Icon(
               icon,
-              color: Colors.black,
+              color: PantoColors.ink,
               size: 22.sp,
             ),
           ),
@@ -226,7 +226,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.poppins(
+                  style: pantoText(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -234,9 +234,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                 ),
                 Text(
                   description,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.sp,
-                    color: Colors.grey[400],
+                  style: pantoText(
+                    fontSize: 14.sp,
+                    color: Colors.white70,
                   ),
                 ),
               ],
@@ -271,24 +271,24 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
         decoration: BoxDecoration(
           gradient: isLarge
               ? const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                  colors: [PantoColors.yellow, PantoColors.yellow],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
               : const LinearGradient(
-                  colors: [Color(0xFF16213E), Color(0xFF0F3460)],
+                  colors: [Color(0xFF3A55F5), Color(0xFF3A55F5)],
                 ),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: isLarge
-                ? Colors.white.withOpacity(0.3)
-                : Colors.white.withOpacity(0.2),
+                ? Colors.white.withValues(alpha: 0.3)
+                : Colors.white.withValues(alpha: 0.2),
             width: isLarge ? 2 : 1,
           ),
           boxShadow: isLarge
               ? [
                   BoxShadow(
-                    color: const Color(0xFFFFD700).withOpacity(0.3),
+                    color: PantoColors.yellow.withValues(alpha: 0.3),
                     blurRadius: 12,
                     spreadRadius: 2,
                   ),
@@ -303,10 +303,10 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                 Expanded(
                   child: Text(
                     title,
-                    style: GoogleFonts.poppins(
+                    style: pantoText(
                       fontSize: fontSize,
                       fontWeight: FontWeight.bold,
-                      color: isLarge ? Colors.black : Colors.white,
+                      color: isLarge ? PantoColors.ink : Colors.white,
                     ),
                   ),
                 ),
@@ -315,15 +315,15 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                     padding:
                         EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: isLarge ? Colors.black : const Color(0xFFFFD700),
+                      color: isLarge ? PantoColors.ink : PantoColors.yellow,
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Text(
                       highlight,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.sp,
+                      style: pantoText(
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: isLarge ? Colors.white : Colors.black,
+                        color: isLarge ? Colors.white : PantoColors.ink,
                       ),
                     ),
                   ),
@@ -332,18 +332,18 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
             SizedBox(height: 8.h),
             Text(
               subtitle,
-              style: GoogleFonts.poppins(
+              style: pantoText(
                 fontSize: 13.sp,
-                color: Colors.grey[400],
+                color: Colors.white70,
               ),
             ),
             SizedBox(height: 16.h),
             Text(
               price,
-              style: GoogleFonts.poppins(
+              style: pantoText(
                 fontSize: priceSize,
                 fontWeight: FontWeight.bold,
-                color: isLarge ? Colors.black : const Color(0xFFFFD700),
+                color: isLarge ? PantoColors.ink : PantoColors.yellow,
               ),
             ),
             SizedBox(height: 18.h),
@@ -353,8 +353,8 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
               child: ElevatedButton(
                 onPressed: inactive ? null : onPressed,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isLarge ? Colors.black : const Color(0xFFFFD700),
-                  foregroundColor: isLarge ? Colors.white : Colors.black,
+                  backgroundColor: isLarge ? PantoColors.ink : PantoColors.yellow,
+                  foregroundColor: isLarge ? Colors.white : PantoColors.ink,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24.r),
                   ),
@@ -365,12 +365,12 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                         height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.black,
+                          color: PantoColors.ink,
                         ),
                       )
                     : Text(
                         isDisabled ? 'Bereits aktiv' : 'Jetzt freischalten',
-                        style: GoogleFonts.poppins(
+                        style: pantoText(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                         ),

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Kobaltblau wie der Startbildschirm, damit der Start nahtlos wirkt -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
     <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/splash_avatar" />
+        <shape android:shape="rectangle">
+            <solid android:color="#2340F0" />
+        </shape>
     </item>
 </layer-list>

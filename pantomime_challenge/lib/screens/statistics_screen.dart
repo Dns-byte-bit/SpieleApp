@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../ui/theme.dart';
+import '../game/game_mode.dart';
+import '../services/game_recorder.dart';
 import '../services/statistics_service.dart';
 import '../widgets/achievement_badge.dart';
 
@@ -35,13 +37,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
+      backgroundColor: PantoColors.cobalt,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'Statistiken',
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 24.sp,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -49,7 +51,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
         ),
       ),
       body: SingleChildScrollView(
@@ -60,8 +62,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             // High Scores
             if (_highScores.isNotEmpty) ...[
               Text(
-                'High Scores',
-                style: GoogleFonts.poppins(
+                'Bestwerte',
+                style: pantoText(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -72,7 +74,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 margin: EdgeInsets.only(bottom: 10.h),
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: Colors.white.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Row(
@@ -82,8 +84,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          score['gameMode'] as String? ?? 'Unknown',
-                          style: GoogleFonts.poppins(
+                          _modeName(score['gameMode'] as String?),
+                          style: pantoText(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -91,9 +93,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         ),
                         Text(
                           '${score['score']} Punkte',
-                          style: GoogleFonts.poppins(
+                          style: pantoText(
                             fontSize: 14.sp,
-                            color: Colors.grey[300],
+                            color: Colors.white70,
                           ),
                         ),
                       ],
@@ -108,7 +110,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             // Allgemeine Statistiken
             Text(
               'Allgemeine Statistiken',
-              style: GoogleFonts.poppins(
+              style: pantoText(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -118,24 +120,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             Container(
               padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
+                color: Colors.white.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Column(
                 children: [
-                  _buildStatRow('Gesamt Spiele', '${_statistics['total_games'] ?? 0}'),
+                  _buildStatRow('Alle Spiele', '${_statistics['total_games'] ?? 0}'),
                   SizedBox(height: 10.h),
-                  _buildStatRow('Pantomime Spiele', '${_statistics['Pantomime_games'] ?? 0}'),
-                  SizedBox(height: 10.h),
-                  _buildStatRow('Charade Master Spiele', '${_statistics['CharadeMaster_games'] ?? 0}'),
-                  SizedBox(height: 10.h),
-                  _buildStatRow('Charade Master Zeitmodus', '${_statistics['CharadeMaster_TimeMode_games'] ?? 0}'),
-                  SizedBox(height: 10.h),
-                  _buildStatRow('Team Battle Spiele', '${_statistics['TeamBattle_games'] ?? 0}'),
-                  SizedBox(height: 10.h),
-                  _buildStatRow('Team Battle Zeitmodus', '${_statistics['TeamBattle_TimeMode_games'] ?? 0}'),
-                  SizedBox(height: 10.h),
-                  _buildStatRow('Wavelength Spiele', '${_statistics['Wavelength_games'] ?? 0}'),
+                  for (final m in GameMode.values) ...[
+                    _buildStatRow(m.label, '${_statistics['${statisticsKey(m)}_games'] ?? 0}'),
+                    Divider(color: Colors.white.withValues(alpha: .2)),
+                  ],
                 ],
               ),
             ),
@@ -143,8 +138,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
             // Achievements
             Text(
-              'Achievements',
-              style: GoogleFonts.poppins(
+              'Erfolge',
+              style: pantoText(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -165,23 +160,34 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
+  String _modeName(String? key) {
+    for (final m in GameMode.values) {
+      if (statisticsKey(m) == key) return m.label;
+    }
+    return switch (key) {
+      'CharadeMaster_TimeMode' => 'Mix auf Zeit',
+      'TeamBattle' || 'TeamBattle_TimeMode' => 'Team Battle',
+      _ => 'Spiel',
+    };
+  }
+
   Widget _buildStatRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 16.sp,
             color: Colors.white,
           ),
         ),
         Text(
           value,
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,
-            color: Colors.tealAccent,
+            color: PantoColors.yellow,
           ),
         ),
       ],
@@ -213,52 +219,38 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       },
       {
         'id': 'high_score',
-        'title': 'High Score',
-        'description': 'Erreiche einen High Score',
+        'title': 'Punktejäger',
+        'description': 'Hole 20 Punkte in einem Spiel',
         'icon': Icons.emoji_events,
         'color': Colors.purple,
       },
       {
         'id': 'perfect_round',
         'title': 'Perfekte Runde',
-        'description': 'Löse 10 Wörter in einer Runde',
+        'description': 'Löst 10 Wörter in einem Zug',
         'icon': Icons.check_circle,
         'color': Colors.green,
       },
       {
         'id': 'speed_demon',
-        'title': 'Geschwindigkeits-Dämon',
-        'description': 'Löse 5 Wörter in 30 Sekunden',
+        'title': 'Blitzschnell',
+        'description': 'Löst 5 Wörter in 30 Sekunden',
         'icon': Icons.speed,
         'color': Colors.red,
       },
       {
         'id': 'team_player',
         'title': 'Team-Player',
-        'description': 'Spiele 5 Team Battle Spiele',
+        'description': 'Spielt mit vier Teams',
         'icon': Icons.group,
         'color': Colors.orange,
       },
       {
         'id': 'charade_master',
-        'title': 'Charade-Meister',
-        'description': 'Spiele 10 Charade-Master Spiele',
+        'title': 'Mix-Meister',
+        'description': 'Spielt 10 Mix-Spiele',
         'icon': Icons.theater_comedy,
         'color': Colors.pink,
-      },
-      {
-        'id': 'category_explorer',
-        'title': 'Kategorien-Entdecker',
-        'description': 'Spiele alle Kategorien',
-        'icon': Icons.explore,
-        'color': Colors.teal,
-      },
-      {
-        'id': 'challenge_king',
-        'title': 'Challenge-König',
-        'description': 'Meistere 20 Challenge Cards',
-        'icon': Icons.workspace_premium,
-        'color': Colors.amber,
       },
     ];
   }

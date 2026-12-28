@@ -1,30 +1,180 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:pantomime_challenge/game/game.dart';
+import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
+import 'package:pantomime_challenge/screens/play_screen.dart';
+import 'package:pantomime_challenge/screens/wavelength_screen.dart';
+import 'package:pantomime_challenge/services/settings_service.dart';
+import 'package:pantomime_challenge/services/statistics_service.dart';
+import 'package:pantomime_challenge/ui/figure.dart';
+import 'package:pantomime_challenge/ui/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size(820, 1180)};
+
+Finder button(String label) => find.widgetWithText(ChunkyButton, label);
+
+Game game(GameMode mode, {int rounds = 1}) => Game(
+  teams: [Team('Die Lauten', 0), Team('Die Schlauen', 1)],
+  settings: GameSettings(mode: mode, rounds: rounds, seconds: 30, challenges: true),
+);
+
+Future<void> show(WidgetTester t, [Widget? home, Size size = const Size(390, 844)]) async {
+  t.view.devicePixelRatio = 1;
+  t.view.physicalSize = size;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(home == null ? const PantoApp() : PantoApp(home: home));
+  await t.pump(const Duration(seconds: 1));
+}
+
+Future<void> settle(WidgetTester t) async {
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUp(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    SharedPreferences.setMockInitialValues({'sound_enabled': false});
+    await SettingsService().initialize();
+    await StatisticsService().initialize();
+    Figures.register(const []);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('in drei Schritten vom Start zum ersten Begriff', (t) async {
+    await show(t);
+    await t.tap(button('Spielen'));
+    await settle(t);
+    await t.tap(button('Los geht’s'));
+    await settle(t);
+    await t.tap(button('Bereit'));
+    await settle(t);
+    expect(button('Richtig'), findsOneWidget);
+    expect(button('Überspringen'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('ganzes Spiel bis zum Sieger, mit Statistik', (t) async {
+    final g = game(GameMode.pantomime);
+    await show(t, PlayScreen(game: g));
+    for (final hits in [2, 0]) {
+      await t.tap(button('Bereit'));
+      await settle(t);
+      for (var i = 0; i < hits; i++) {
+        await t.tap(button('Richtig'));
+        await settle(t);
+      }
+      await t.pump(const Duration(seconds: 31));
+      await settle(t);
+      await t.tap(find.byType(ChunkyButton).last);
+      await settle(t);
+    }
+    expect(find.text('gewinnt!'), findsOneWidget);
+    expect(g.winners.single.name, 'Die Lauten');
+    expect(StatisticsService().getStatistics()['Pantomime_games'], 1);
+    await t.pump(const Duration(seconds: 5));
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('App im Hintergrund hält die Zeit an', (t) async {
+    await show(t, PlayScreen(game: game(GameMode.explain)));
+    await t.tap(button('Bereit'));
+    await settle(t);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await settle(t);
+    await t.pump(const Duration(seconds: 60));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(t);
+    expect(button('Weiterspielen'), findsOneWidget);
+    await t.tap(button('Weiterspielen'));
+    await settle(t);
+    expect(button('Richtig'), findsOneWidget);
+  });
+
+  testWidgets('Bewegung reduzieren verkürzt nicht die Spielzeit', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await show(t, PlayScreen(game: game(GameMode.explain)));
+    await t.tap(button('Bereit'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 20));
+    expect(button('Richtig'), findsOneWidget);
+    await t.pump(const Duration(seconds: 12));
+    await settle(t);
+    expect(button('Richtig'), findsNothing);
+  });
+
+  testWidgets('Zeichnen verdeckt den Begriff', (t) async {
+    final g = game(GameMode.draw);
+    await show(t, PlayScreen(game: g));
+    await t.tap(button('Bereit'));
+    await settle(t);
+    final term = g.current!.term;
+    expect(find.text(term), findsOneWidget);
+    await t.tap(button('Verdecken und zeichnen'));
+    await settle(t);
+    expect(find.text(term), findsNothing);
+    await t.drag(find.byType(CustomPaint).last, const Offset(20, 20), warnIfMissed: false);
+  });
+
+  testWidgets('Wavelength: Begriff nötig, dann verdeckt, dann Punkte', (t) async {
+    final g = game(GameMode.wavelength);
+    await show(t, WavelengthScreen(game: g));
+    await t.tap(button('Verdecken'), warnIfMissed: false);
+    await settle(t);
+    expect(button('Auflösen'), findsNothing);
+    await t.enterText(find.byType(TextField), 'Lava');
+    await t.pump();
+    await t.tap(button('Verdecken'));
+    await settle(t);
+    await t.tap(button('Auflösen'));
+    await settle(t);
+    expect(find.text('10 Punkte'), findsOneWidget);
+    await t.tap(find.byType(ChunkyButton).last);
+    await settle(t);
+    expect(g.teams.first.score, 10);
+  });
+
+  test('Figuren werden am Dateinamen erkannt', () {
+    Figures.register([
+      'assets/figures/LIESMICH.md',
+      'assets/figures/hello.webp',
+      'assets/figures/win.png',
+      'assets/x/right.png',
+    ]);
+    expect(Figures.path('hello'), 'assets/figures/hello.webp');
+    expect(Figures.has('win'), isTrue);
+    expect(Figures.has('right'), isFalse);
+  });
+
+  // Ein Überlauf lässt den Test von selbst scheitern.
+  sizes.forEach((name, size) {
+    for (final mode in GameMode.values) {
+      testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
+        await show(t, null, size);
+        await t.scrollUntilVisible(find.text(mode.label), 120, scrollable: find.byType(Scrollable).last);
+        await settle(t);
+        await t.tap(find.text(mode.label));
+        await settle(t);
+        await t.tap(find.text('Team'));
+        await settle(t);
+        await t.tap(button('Los geht’s'));
+        await settle(t);
+        if (mode == GameMode.wavelength) return;
+        await t.tap(button('Bereit'));
+        await settle(t);
+        for (var i = 0; i < 12; i++) {
+          await t.tap(button(i.isEven ? 'Richtig' : 'Überspringen'));
+          await settle(t);
+        }
+        await t.pump(const Duration(seconds: 61));
+        await settle(t);
+        expect(find.text('6 Punkte'), findsOneWidget);
+      });
+    }
   });
 }

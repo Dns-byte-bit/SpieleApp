@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../ui/theme.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({Key? key}) : super(key: key);
@@ -8,13 +8,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
+      backgroundColor: PantoColors.cobalt,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'Datenschutzerklärung',
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 20.sp,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -22,7 +22,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
         ),
       ),
       body: SingleChildScrollView(
@@ -106,7 +106,7 @@ Stand: ${DateTime.now().year}
         children: [
           Text(
             title,
-            style: GoogleFonts.poppins(
+            style: pantoText(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -115,9 +115,9 @@ Stand: ${DateTime.now().year}
           SizedBox(height: 10.h),
           Text(
             content,
-            style: GoogleFonts.poppins(
+            style: pantoText(
               fontSize: 14.sp,
-              color: Colors.grey[300],
+              color: Colors.white70,
               height: 1.5,
             ),
           ),

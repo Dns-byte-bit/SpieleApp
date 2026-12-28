@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../ui/theme.dart';
 
 import '../services/premium_service.dart';
 import '../services/settings_service.dart';
@@ -41,13 +41,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           valueListenable: _premiumService.trendPackActiveNotifier,
           builder: (context, hasTrendPack, __) {
             return Scaffold(
-              backgroundColor: const Color(0xFF1A1A2E),
+              backgroundColor: PantoColors.cobalt,
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 title: Text(
                   'Einstellungen',
-                  style: GoogleFonts.poppins(
+                  style: pantoText(
                     fontSize: 24.sp,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -55,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 leading: IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                 ),
               ),
               body: SingleChildScrollView(
@@ -69,13 +69,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       [
                         _buildSettingsItem(
                           icon: Icons.timer,
-                          title: 'Timer-Einstellungen',
+                          title: 'Zeit pro Zug',
                           subtitle: '${_settingsService.timerSeconds} Sekunden',
                           onTap: () => _showTimerSettings(),
                         ),
                         _buildSettingsItem(
                           icon: Icons.volume_up,
-                          title: 'Sound-Einstellungen',
+                          title: 'Sound',
                           subtitle: _settingsService.soundEnabled
                               ? 'Sound aktiv'
                               : 'Sound deaktiviert',
@@ -89,6 +89,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               : 'Deaktiviert',
                           onTap: () {},
                           trailing: Switch(
+                            activeThumbColor: PantoColors.ink,
+                            activeTrackColor: PantoColors.yellow,
                             value: _settingsService.vibrationEnabled,
                             onChanged: (value) async {
                               await _settingsService.setVibrationEnabled(value);
@@ -113,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ? Icon(Icons.check_circle,
                                   color: Colors.green, size: 20.sp)
                               : Icon(Icons.arrow_forward_ios,
-                                  color: Colors.grey, size: 16.sp),
+                                  color: Colors.white70, size: 16.sp),
                         ),
                         _buildSettingsItem(
                           icon: Icons.flash_on,
@@ -126,7 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ? Icon(Icons.check_circle,
                                   color: Colors.greenAccent, size: 20.sp)
                               : Icon(Icons.arrow_forward_ios,
-                                  color: Colors.grey, size: 16.sp),
+                                  color: Colors.white70, size: 16.sp),
                         ),
                         if (!isPremium)
                           _buildSettingsItem(
@@ -140,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     SizedBox(height: 20.h),
                     _buildSettingsSection(
-                      'Spiel',
+                      'Mehr',
                       [
                         _buildSettingsItem(
                           icon: Icons.bar_chart,
@@ -154,8 +156,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         _buildSettingsItem(
                           icon: Icons.school,
-                          title: 'Tutorial',
-                          subtitle: 'Lerne die App kennen',
+                          title: 'So geht’s',
+                          subtitle: 'Der Ablauf in fünf Schritten',
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -215,13 +217,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isPremium
-              ? [const Color(0xFFFFD700), const Color(0xFFFFA500)]
-              : [const Color(0xFF16213E), const Color(0xFF0F3460)],
+              ? [PantoColors.yellow, PantoColors.yellow]
+              : [const Color(0xFF3A55F5), const Color(0xFF3A55F5)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
       ),
       child: Column(
         children: [
@@ -233,7 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SizedBox(height: 10.h),
           Text(
             isPremium ? 'Premium aktiv' : 'Premium Upgrade',
-            style: GoogleFonts.poppins(
+            style: pantoText(
               fontSize: 20.sp,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -244,9 +246,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             isPremium
                 ? 'Alle Premium-Features verfügbar'
                 : 'Erweitere dein Spiel-Erlebnis',
-            style: GoogleFonts.poppins(
+            style: pantoText(
               fontSize: 14.sp,
-              color: Colors.white.withOpacity(0.8),
+              color: Colors.white.withValues(alpha: 0.8),
             ),
             textAlign: TextAlign.center,
           ),
@@ -254,8 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SizedBox(height: 10.h),
             Text(
               'Trend-Pack aktiv bis ${_premiumService.trendPackExpiryLabel ?? '-'}',
-              style: GoogleFonts.poppins(
-                fontSize: 12.sp,
+              style: pantoText(
+                fontSize: 14.sp,
                 color: Colors.white70,
               ),
             ),
@@ -266,14 +268,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => _showPremiumUpgrade(),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
+                foregroundColor: PantoColors.ink,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(25.r),
                 ),
               ),
               child: Text(
                 'Jetzt upgraden',
-                style: GoogleFonts.poppins(
+                style: pantoText(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
                 ),
@@ -291,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Text(
           title,
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 18.sp,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -300,9 +302,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SizedBox(height: 10.h),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: Colors.white.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(15.r),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
           ),
           child: Column(children: items),
         ),
@@ -322,7 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         width: 40.w,
         height: 40.w,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
+          color: Colors.white.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: Icon(
@@ -333,7 +335,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       title: Text(
         title,
-        style: GoogleFonts.poppins(
+        style: pantoText(
           fontSize: 16.sp,
           fontWeight: FontWeight.w600,
           color: Colors.white,
@@ -341,13 +343,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       subtitle: Text(
         subtitle,
-        style: GoogleFonts.poppins(
-          fontSize: 12.sp,
-          color: Colors.grey[400],
+        style: pantoText(
+          fontSize: 14.sp,
+          color: Colors.white70,
         ),
       ),
       trailing: trailing ??
-          Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16.sp),
+          Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16.sp),
       onTap: onTap,
     );
   }
@@ -375,7 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             success
-                ? 'Käufe erfolgreich wiederhergestellt! ✅'
+                ? 'Käufe erfolgreich wiederhergestellt!'
                 : 'Keine aktiven Käufe gefunden.',
           ),
           backgroundColor: success ? Colors.green : Colors.orange,
@@ -398,10 +400,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF16213E),
+          backgroundColor: const Color(0xFF3A55F5),
           title: Text(
-            'Timer-Einstellungen',
-            style: GoogleFonts.poppins(
+            'Zeit pro Zug',
+            style: pantoText(
               fontSize: 20.sp,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -412,7 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 'Standard-Timer: ${_settingsService.timerSeconds} Sekunden',
-                style: GoogleFonts.poppins(
+                style: pantoText(
                   fontSize: 16.sp,
                   color: Colors.white,
                 ),
@@ -422,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 (seconds) => RadioListTile<int>(
                   title: Text(
                     '$seconds Sekunden',
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: pantoText(color: Colors.white),
                   ),
                   value: seconds,
                   groupValue: _settingsService.timerSeconds,
@@ -442,7 +444,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Schließen',
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: pantoText(color: Colors.white),
               ),
             ),
           ],
@@ -456,10 +458,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF16213E),
+          backgroundColor: const Color(0xFF3A55F5),
           title: Text(
-            'Sound-Einstellungen',
-            style: GoogleFonts.poppins(
+            'Sound',
+            style: pantoText(
               fontSize: 20.sp,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -471,7 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SwitchListTile(
                 title: Text(
                   'Sound aktivieren',
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: pantoText(color: Colors.white),
                 ),
                 value: _settingsService.soundEnabled,
                 onChanged: (value) async {
@@ -484,9 +486,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SizedBox(height: 10.h),
                 Text(
                   'Lautstärke: ${(_settingsService.soundVolume * 100).toInt()}%',
-                  style: GoogleFonts.poppins(
+                  style: pantoText(
                     fontSize: 14.sp,
-                    color: Colors.grey[300],
+                    color: Colors.white70,
                   ),
                 ),
                 Slider(
@@ -509,7 +511,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Schließen',
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: pantoText(color: Colors.white),
               ),
             ),
           ],
@@ -522,10 +524,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF16213E),
+        backgroundColor: const Color(0xFF3A55F5),
         title: Text(
           'Panto',
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 20.sp,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -533,9 +535,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         content: Text(
           'Version 1.0.0\n\nEine moderne, interaktive Pantomime-Spiel-App mit mehreren Spielmodi und erweiterten Features für Familien und Freunde.\n\nEntwickelt mit ❤️ und Flutter',
-          style: GoogleFonts.poppins(
+          style: pantoText(
             fontSize: 14.sp,
-            color: Colors.grey[300],
+            color: Colors.white70,
           ),
         ),
         actions: [
@@ -543,7 +545,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Schließen',
-              style: GoogleFonts.poppins(
+              style: pantoText(
                 color: Colors.white,
               ),
             ),

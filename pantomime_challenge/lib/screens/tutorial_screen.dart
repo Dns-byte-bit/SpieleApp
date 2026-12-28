@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../ui/theme.dart';
 
 class TutorialScreen extends StatelessWidget {
   final String gameMode;
@@ -10,13 +10,13 @@ class TutorialScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
+      backgroundColor: PantoColors.cobalt,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          'Tutorial - $gameMode',
-          style: GoogleFonts.poppins(
+          'So geht’s',
+          style: pantoText(
             fontSize: 24.sp,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -24,7 +24,7 @@ class TutorialScreen extends StatelessWidget {
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
         ),
       ),
       body: SingleChildScrollView(
@@ -35,36 +35,36 @@ class TutorialScreen extends StatelessWidget {
             _buildTutorialStep(
               context,
               icon: Icons.play_arrow,
-              title: 'Spiel starten',
-              description: 'Wähle deinen Spielmodus und beginne das Spiel.',
+              title: 'Spielen antippen',
+              description: 'Wischt zu eurem Modus. Alles andere ist schon eingestellt.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
               context,
               icon: Icons.people,
-              title: 'Spieler hinzufügen',
-              description: 'Füge Spieler hinzu und wähle ihre Avatare.',
+              title: 'Teams bilden',
+              description: 'Zwei Teams stehen bereit. Tippt auf einen Namen, um ihn zu ändern, oder auf „Team“ für ein weiteres.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
               context,
               icon: Icons.category,
-              title: 'Kategorien wählen',
-              description: 'Wähle die Kategorien aus, die gespielt werden sollen.',
+              title: 'Handy nehmen',
+              description: 'Eine Person nimmt das Handy und tippt auf „Bereit“. Nur sie sieht den Begriff.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
               context,
               icon: Icons.timer,
-              title: 'Timer einstellen',
-              description: 'Stelle die Zeit für jede Runde ein.',
+              title: 'Raten',
+              description: 'Das Team rät, bis die Zeit um ist. Erraten: „Richtig“. Zu schwer: „Überspringen“.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
               context,
               icon: Icons.emoji_events,
-              title: 'Punkte sammeln',
-              description: 'Sammle Punkte durch richtige Antworten und schnelle Reaktionen.',
+              title: 'Weitergeben',
+              description: 'Jeder erratene Begriff zählt einen Punkt. Dann ist das nächste Team dran.',
             ),
           ],
         ),
@@ -81,10 +81,10 @@ class TutorialScreen extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
-          color: Colors.tealAccent.withOpacity(0.3),
+          color: PantoColors.yellow.withValues(alpha: 0.3),
           width: 2,
         ),
       ),
@@ -95,12 +95,12 @@ class TutorialScreen extends StatelessWidget {
             width: 50.w,
             height: 50.w,
             decoration: BoxDecoration(
-              color: Colors.tealAccent.withOpacity(0.2),
+              color: PantoColors.yellow.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
               icon,
-              color: Colors.tealAccent,
+              color: PantoColors.yellow,
               size: 24.sp,
             ),
           ),
@@ -111,7 +111,7 @@ class TutorialScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.poppins(
+                  style: pantoText(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -120,9 +120,9 @@ class TutorialScreen extends StatelessWidget {
                 SizedBox(height: 8.h),
                 Text(
                   description,
-                  style: GoogleFonts.poppins(
+                  style: pantoText(
                     fontSize: 14.sp,
-                    color: Colors.grey[300],
+                    color: Colors.white70,
                   ),
                 ),
               ],

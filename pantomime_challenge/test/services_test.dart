@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
 import 'package:pantomime_challenge/services/statistics_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   group('SettingsService', () {
     test('should initialize with default values', () async {
       final service = SettingsService();
@@ -39,6 +43,7 @@ void main() {
     test('should initialize with empty statistics', () async {
       final service = StatisticsService();
       await service.initialize();
+      await service.resetStatistics();
       
       expect(service.getStatistics().isEmpty, true);
       expect(service.getHighScores().isEmpty, true);
@@ -48,6 +53,7 @@ void main() {
     test('should add game statistics', () async {
       final service = StatisticsService();
       await service.initialize();
+      await service.resetStatistics();
       
       await service.addGameStatistic(
         gameMode: 'Pantomime',
@@ -64,6 +70,7 @@ void main() {
     test('should track high scores', () async {
       final service = StatisticsService();
       await service.initialize();
+      await service.resetStatistics();
       
       await service.addGameStatistic(
         gameMode: 'Pantomime',
@@ -80,6 +87,7 @@ void main() {
     test('should add achievements', () async {
       final service = StatisticsService();
       await service.initialize();
+      await service.resetStatistics();
       
       await service.addAchievement('first_game');
       expect(service.hasAchievement('first_game'), true);

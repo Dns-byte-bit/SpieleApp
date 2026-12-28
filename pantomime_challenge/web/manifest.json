@@ -3,9 +3,9 @@
     "short_name": "Panto",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#hexcode",
-    "theme_color": "#hexcode",
-    "description": "A new Flutter project.",
+    "background_color": "#2340F0",
+    "theme_color": "#2340F0",
+    "description": "Panto, das Partyspiel für euch alle.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

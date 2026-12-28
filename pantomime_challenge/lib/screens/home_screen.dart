@@ -21,6 +21,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static final _single = GameMode.values.where((m) => m != GameMode.mix).toList();
+
   bool _lettersReady = false;
 
   @override
@@ -37,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _open([GameMode? mode]) => Navigator.push(context, pantoRoute(SetupScreen(mode: mode)));
+  void _open([GameMode mode = GameMode.mix]) => Navigator.push(context, pantoRoute(SetupScreen(mode: mode)));
 
   Future<void> _share() => Share.share(
     'Panto – das Partyspiel mit Pantomime, Zeichnen, Tabu und mehr!\n'
@@ -83,20 +85,24 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         : const _Logo(),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+                    child: _MixButton(onPressed: _open),
+                  ),
+                  Text(
+                    'Oder nur eine Art spielen',
+                    style: pantoText(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white),
+                  ),
                   SizedBox(
-                    height: 122,
+                    height: 116,
                     child: ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       scrollDirection: Axis.horizontal,
-                      itemCount: GameMode.values.length,
-                      itemBuilder: (_, i) => _ModeItem(GameMode.values[i], onTap: () => _open(GameMode.values[i])),
+                      itemCount: _single.length,
+                      itemBuilder: (_, i) => _ModeItem(_single[i], onTap: () => _open(_single[i])),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-                    child: PillButton(label: 'Spielen', height: 76, fontSize: 25, onPressed: _open),
-                  ),
+                  const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -104,6 +110,23 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     ),
+  );
+}
+
+/// Der Mix ist das normale Spiel, deshalb liegen seine Würfel auf dem Knopf.
+class _MixButton extends StatelessWidget {
+  const _MixButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    alignment: Alignment.center,
+    children: [
+      PillButton(label: 'Spielen', height: 84, fontSize: 29, onPressed: onPressed),
+      Positioned(left: 12, child: IgnorePointer(child: Prop(GameMode.mix.name, size: 74))),
+    ],
   );
 }
 

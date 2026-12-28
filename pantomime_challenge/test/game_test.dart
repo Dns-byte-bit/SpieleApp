@@ -102,8 +102,10 @@ void main() {
     final g = newGame(mode: GameMode.mix, challenges: true);
     final cards = [for (var i = 0; i < 60; i++) g.deck.draw()];
     expect(cards.map((c) => c.mode).toSet(), GameMode.mixable.toSet());
+    expect(GameMode.mixable, contains(GameMode.taboo));
     for (final c in cards) {
       expect(c.challenge != null, c.mode == GameMode.pantomime);
+      expect(c.forbidden, hasLength(c.mode == GameMode.taboo ? 5 : 0), reason: c.term);
     }
   });
 

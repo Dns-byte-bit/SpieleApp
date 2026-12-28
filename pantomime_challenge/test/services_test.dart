@@ -11,7 +11,7 @@ void main() {
     test('should initialize with default values', () async {
       final service = SettingsService();
       await service.initialize();
-      
+
       expect(service.timerSeconds, 60);
       expect(service.soundEnabled, true);
       expect(service.vibrationEnabled, true);
@@ -22,7 +22,7 @@ void main() {
     test('should save and load timer seconds', () async {
       final service = SettingsService();
       await service.initialize();
-      
+
       await service.setTimerSeconds(90);
       expect(service.timerSeconds, 90);
     });
@@ -30,10 +30,10 @@ void main() {
     test('should save and load sound settings', () async {
       final service = SettingsService();
       await service.initialize();
-      
+
       await service.setSoundEnabled(false);
       expect(service.soundEnabled, false);
-      
+
       await service.setSoundVolume(0.5);
       expect(service.soundVolume, 0.5);
     });
@@ -44,7 +44,7 @@ void main() {
       final service = StatisticsService();
       await service.initialize();
       await service.resetStatistics();
-      
+
       expect(service.getStatistics().isEmpty, true);
       expect(service.getHighScores().isEmpty, true);
       expect(service.getAchievements().isEmpty, true);
@@ -54,14 +54,9 @@ void main() {
       final service = StatisticsService();
       await service.initialize();
       await service.resetStatistics();
-      
-      await service.addGameStatistic(
-        gameMode: 'Pantomime',
-        score: 100,
-        duration: 60,
-        players: 2,
-      );
-      
+
+      await service.addGameStatistic(gameMode: 'Pantomime', score: 100, duration: 60, players: 2);
+
       final stats = service.getStatistics();
       expect(stats['Pantomime_games'], 1);
       expect(stats['total_games'], 1);
@@ -71,14 +66,9 @@ void main() {
       final service = StatisticsService();
       await service.initialize();
       await service.resetStatistics();
-      
-      await service.addGameStatistic(
-        gameMode: 'Pantomime',
-        score: 100,
-        duration: 60,
-        players: 2,
-      );
-      
+
+      await service.addGameStatistic(gameMode: 'Pantomime', score: 100, duration: 60, players: 2);
+
       final highScores = service.getHighScores();
       expect(highScores.length, 1);
       expect(highScores.first['score'], 100);
@@ -88,11 +78,10 @@ void main() {
       final service = StatisticsService();
       await service.initialize();
       await service.resetStatistics();
-      
+
       await service.addAchievement('first_game');
       expect(service.hasAchievement('first_game'), true);
       expect(service.getAchievements().contains('first_game'), true);
     });
   });
 }
-

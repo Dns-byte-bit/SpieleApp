@@ -15,44 +15,53 @@ class WordCard {
   final String? challenge;
 }
 
-/// Gemischter Stapel. Ist er leer, wird neu gemischt.
+/// Zieht die Karten für ein Spiel. Tabu hat einen eigenen Stapel, weil nur
+/// diese Begriffe verbotene Wörter haben.
 class Deck {
   Deck({required this.mode, required Iterable<String> categories, this.withChallenges = false, Random? random})
     : _random = random ?? Random() {
-    if (mode == GameMode.taboo) {
-      _all = tabooCards.keys.toList();
-    } else {
-      _all = {for (final c in categories) ...?categoryWords[c]}.toList();
-      if (_all.isEmpty) _all = categoryWords['Alltag']!.toSet().toList();
-    }
+    final words = {for (final c in categories) ...?categoryWords[c]};
+    _words = _Pile(words.isEmpty ? categoryWords['Alltag']!.toSet() : words, _random);
+    _taboo = _Pile(tabooCards.keys, _random);
   }
 
   final GameMode mode;
   final bool withChallenges;
   final Random _random;
-  late List<String> _all;
-  final List<String> _pile = [];
+  late final _Pile _words, _taboo;
   String? _last;
 
   WordCard draw() {
-    if (_pile.isEmpty) {
-      _pile
-        ..addAll(_all)
-        ..shuffle(_random);
-      // Nach dem Neumischen nicht denselben Begriff zweimal hintereinander.
-      if (_pile.length > 1 && _pile.last == _last) {
-        _pile.insert(0, _pile.removeLast());
-      }
-    }
-    final term = _last = _pile.removeLast();
     final cardMode = mode == GameMode.mix ? GameMode.mixable[_random.nextInt(GameMode.mixable.length)] : mode;
+    final taboo = cardMode == GameMode.taboo;
+    final term = _last = (taboo ? _taboo : _words).draw(_last);
     return WordCard(
       term,
       cardMode,
-      forbidden: tabooCards[mode == GameMode.taboo ? term : ''] ?? const [],
+      forbidden: taboo ? tabooCards[term]! : const [],
       challenge: withChallenges && cardMode == GameMode.pantomime
           ? challenges[_random.nextInt(challenges.length)]
           : null,
     );
+  }
+}
+
+/// Gemischter Stapel. Ist er leer, wird neu gemischt.
+class _Pile {
+  _Pile(Iterable<String> all, this._random) : _all = all.toList();
+
+  final List<String> _all;
+  final Random _random;
+  final List<String> _pile = [];
+
+  /// [last] kommt nicht zweimal hintereinander.
+  String draw(String? last) {
+    if (_pile.isEmpty) {
+      _pile
+        ..addAll(_all)
+        ..shuffle(_random);
+    }
+    if (_pile.length > 1 && _pile.last == last) _pile.insert(0, _pile.removeLast());
+    return _pile.removeLast();
   }
 }

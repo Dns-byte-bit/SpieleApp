@@ -2,7 +2,7 @@
 
 Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
-**Modi:** Pantomime, Zeichnen, Erklären, Tabu, Geräusche, Mix und Wavelength.
+**Modi:** Mix (Hauptspiel: Pantomime, Zeichnen, Erklären, Tabu und Geräusche im Wechsel), dazu jede Art einzeln und Wavelength.
 
 **Ablauf:** Modus wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Runden, Kategorien und Challenge-Karten lassen sich unter „Ändern“ anpassen.
 

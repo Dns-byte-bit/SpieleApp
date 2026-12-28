@@ -46,7 +46,7 @@ void main() {
 
     testWidgets('should handle tap', (WidgetTester tester) async {
       var tapped = false;
-      
+
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -68,4 +68,3 @@ void main() {
     });
   });
 }
-

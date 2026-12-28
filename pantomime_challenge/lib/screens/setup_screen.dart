@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/words.dart';
 import '../game/game.dart';
@@ -18,18 +17,15 @@ const teamNames = ['Die Lauten', 'Die Schlauen', 'Die Schnellen', 'Die Wilden'];
 
 /// Modus und Teams auf einem Bildschirm. Alles ist startklar voreingestellt.
 class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key, this.mode});
+  const SetupScreen({super.key, this.mode = GameMode.mix});
 
-  /// Ohne Angabe der zuletzt gespielte Modus.
-  final GameMode? mode;
+  final GameMode mode;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
 }
 
 class _SetupScreenState extends State<SetupScreen> {
-  static const _lastModeKey = 'last_mode';
-
   late GameSettings _settings;
   late final PageController _pages;
   final List<Team> _teams = [Team(teamNames[0], 0), Team(teamNames[1], 1)];
@@ -39,17 +35,8 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void initState() {
     super.initState();
-    _settings = GameSettings(mode: widget.mode ?? GameMode.pantomime, seconds: SettingsService().timerSeconds);
+    _settings = GameSettings(mode: widget.mode, seconds: SettingsService().timerSeconds);
     _pages = PageController(initialPage: _mode.index);
-    if (widget.mode == null) _restoreMode();
-  }
-
-  Future<void> _restoreMode() async {
-    final prefs = await SharedPreferences.getInstance();
-    final last = GameMode.values.asNameMap()[prefs.getString(_lastModeKey)];
-    if (last == null || !mounted || _mode != GameMode.pantomime) return;
-    setState(() => _settings = _settings.copyWith(mode: last));
-    if (_pages.hasClients) _pages.jumpToPage(last.index);
   }
 
   @override
@@ -79,7 +66,6 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _start() async {
-    SharedPreferences.getInstance().then((p) => p.setString(_lastModeKey, _mode.name));
     final game = Game(teams: [for (final t in _teams) Team(t.name, t.colorIndex)], settings: _settings);
     Navigator.push(
       context,

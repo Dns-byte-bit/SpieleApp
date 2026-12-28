@@ -66,6 +66,14 @@ void main() {
     expect(button('Überspringen'), findsOneWidget);
   });
 
+  testWidgets('Spielen startet immer den Mix', (t) async {
+    SharedPreferences.setMockInitialValues({'sound_enabled': false, 'last_mode': 'draw'});
+    await show(t);
+    await t.tap(button('Spielen'));
+    await settle(t);
+    expect(find.text(GameMode.mix.tagline), findsOneWidget);
+  });
+
   testWidgets('ganzes Spiel bis zum Sieger, mit Statistik', (t) async {
     final g = game(GameMode.pantomime);
     await show(t, PlayScreen(game: g));
@@ -194,9 +202,13 @@ void main() {
     for (final mode in GameMode.values) {
       testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
         await show(t, null, size);
-        await t.scrollUntilVisible(find.text(mode.label), 120, scrollable: find.byType(Scrollable).last);
-        await settle(t);
-        await t.tap(find.text(mode.label));
+        if (mode == GameMode.mix) {
+          await t.tap(button('Spielen'));
+        } else {
+          await t.scrollUntilVisible(find.text(mode.label), 120, scrollable: find.byType(Scrollable).last);
+          await settle(t);
+          await t.tap(find.text(mode.label));
+        }
         await settle(t);
         await t.tap(find.text('Team'));
         await settle(t);

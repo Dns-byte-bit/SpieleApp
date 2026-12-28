@@ -2,6 +2,8 @@
 
 Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
+**Ablauf:** Jeder richtige Begriff ist ein Feld auf der Dschungelkarte. Wer im Ziel ist, gewinnt; die Runde wird noch fertig gespielt. Karte und Figuren kommen aus `tools/render_map.py`.
+
 **Modi:** Mix (Hauptspiel: Pantomime, Zeichnen, Erklären, Tabu und Geräusche im Wechsel), dazu jede Art einzeln und Wavelength.
 
 **Ablauf:** Modus wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Runden, Kategorien und Challenge-Karten lassen sich unter „Ändern“ anpassen.

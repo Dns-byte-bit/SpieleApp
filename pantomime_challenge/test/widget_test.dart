@@ -18,9 +18,9 @@ const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size
 
 Finder button(String label) => find.widgetWithText(PillButton, label);
 
-Game game(GameMode mode, {int rounds = 1}) => Game(
+Game game(GameMode mode, {int fields = 2}) => Game(
   teams: [Team('Die Lauten', 0), Team('Die Schlauen', 1)],
-  settings: GameSettings(mode: mode, rounds: rounds, seconds: 30, challenges: true),
+  settings: GameSettings(mode: mode, fields: fields, seconds: 30, challenges: true),
 );
 
 Future<void> show(WidgetTester t, [Widget? home, Size size = const Size(390, 844)]) async {
@@ -86,6 +86,11 @@ void main() {
       }
       await t.pump(const Duration(seconds: 31));
       await settle(t);
+      await t.tap(button('Zur Karte'));
+      await settle(t);
+      await t.pump(const Duration(seconds: 2));
+      await settle(t);
+      expect(find.textContaining('Im Ziel!'), hits > 0 ? findsOneWidget : findsNothing);
       await t.tap(find.byType(PillButton).last);
       await settle(t);
     }
@@ -148,10 +153,11 @@ void main() {
     await settle(t);
     await t.tap(button('Auflösen'));
     await settle(t);
-    expect(find.text('10 Punkte'), findsOneWidget);
-    await t.tap(find.byType(PillButton).last);
+    expect(find.text('10 Felder vor'), findsOneWidget);
+    await t.tap(button('Zur Karte'));
     await settle(t);
     expect(g.teams.first.score, 10);
+    await t.pump(const Duration(seconds: 5));
   });
 
   test('Figuren werden am Dateinamen erkannt', () {
@@ -223,7 +229,15 @@ void main() {
         }
         await t.pump(const Duration(seconds: 61));
         await settle(t);
-        expect(find.text('6 Punkte'), findsOneWidget);
+        expect(find.text('6 Felder vor'), findsOneWidget);
+        await t.tap(button('Zur Karte'));
+        await settle(t);
+        await t.pump(const Duration(seconds: 5));
+        await settle(t);
+        expect(find.text('Noch 14 Felder bis zum Ziel'), findsOneWidget);
+        await t.tap(find.byType(PillButton).last);
+        await settle(t);
+        expect(button('Bereit'), findsOneWidget);
       });
     }
   });

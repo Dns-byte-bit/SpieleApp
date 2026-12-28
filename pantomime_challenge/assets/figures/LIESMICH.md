@@ -19,5 +19,6 @@ Lege deine Bilder in diesen Ordner und baue die App neu. Am Code musst du nichts
 | `switch` | Teamwechsel | reicht das Handy weiter |
 | `timeup` | Zeit abgelaufen | höchstens 0,9 Sekunden |
 | `win` | Spiel gewonnen | jubelt, darf endlos laufen |
+| `rot`, `blau`, `gruen`, `lila` | Spielfigur des Teams auf der Dschungelkarte | steht, von schräg oben |
 
 Beispiel: `hello.webp` oder `hello.png`.

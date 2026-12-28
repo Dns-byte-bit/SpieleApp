@@ -13,7 +13,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/sound_helper.dart';
 import '../utils/vibration_helper.dart';
-import 'result_screen.dart';
+import 'map_screen.dart';
 
 enum _Phase { ready, turn, review }
 
@@ -141,11 +141,10 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   }
 
   void _commit() {
+    final team = game.team, from = team.score;
     game.commitTurn();
-    if (game.finished) {
-      Navigator.pushReplacement(context, pantoRoute(ResultScreen(game: game)));
-      return;
-    }
+    Navigator.push(context, pantoRoute(MapScreen(game: game, moved: team, from: from)));
+    if (game.finished) return;
     _clock.reset();
     setState(() => _phase = _Phase.ready);
   }
@@ -205,11 +204,11 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     ),
   );
 
-  Widget _header({required Widget center}) => Row(
+  Widget _header({required Widget center, Widget trailing = const SizedBox(width: 48)}) => Row(
     children: [
       RoundIcon(Icons.pause_rounded, label: 'Pause', color: _fg, onPressed: _pause),
       Expanded(child: Center(child: center)),
-      const SizedBox(width: 48),
+      trailing,
     ],
   );
 
@@ -223,8 +222,14 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
         children: [
           _header(
             center: Text(
-              'Runde ${game.round} von ${game.settings.rounds}',
+              'Runde ${game.round}',
               style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
+            ),
+            trailing: RoundIcon(
+              Icons.map_rounded,
+              label: 'Karte',
+              color: _fg,
+              onPressed: () => Navigator.push(context, pantoRoute(MapScreen(game: game))),
             ),
           ),
           Expanded(
@@ -395,10 +400,13 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            p == 1 ? '1 Punkt' : '$p Punkte'.replaceFirst('-', '−'),
-            style: pantoText(fontSize: 48, fontWeight: FontWeight.w900, height: 1.1, color: _fg),
-          ),
+          Text(switch (p) {
+            0 => 'Kein Feld',
+            1 => '1 Feld vor',
+            -1 => '1 Feld zurück',
+            < 0 => '${-p} Felder zurück',
+            _ => '$p Felder vor',
+          }, style: pantoText(fontSize: 48, fontWeight: FontWeight.w900, height: 1.1, color: _fg)),
           Text(
             'Falsch gezählt? Tippt das Wort an.',
             style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
@@ -418,7 +426,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(height: 16),
-          PillButton(label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}', onPressed: _commit),
+          PillButton(label: 'Zur Karte', onPressed: _commit),
         ],
       ),
     );

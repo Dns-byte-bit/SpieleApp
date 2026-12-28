@@ -6,23 +6,41 @@ import 'package:pantomime_challenge/data/words.dart';
 import 'package:pantomime_challenge/game/deck.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
+import 'package:pantomime_challenge/game/map_path.dart';
 
-Game newGame({GameMode mode = GameMode.pantomime, int rounds = 2, int teams = 2, bool challenges = false}) => Game(
+Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2, bool challenges = false}) => Game(
   teams: [for (var i = 0; i < teams; i++) Team('T$i', i)],
-  settings: GameSettings(mode: mode, rounds: rounds, challenges: challenges),
+  settings: GameSettings(mode: mode, fields: fields, challenges: challenges),
   random: Random(1),
 );
 
 void main() {
   test('jedes Team ist in jeder Runde einmal dran', () {
-    final g = newGame(teams: 3);
+    final g = newGame(teams: 3, fields: 8);
     final order = <String>[];
     while (!g.finished) {
       order.add('${g.round}${g.team.name}');
       g.startTurn();
-      g.commitTurn();
+      g.commitTurn(points: 4);
     }
     expect(order, ['1T0', '1T1', '1T2', '2T0', '2T1', '2T2']);
+  });
+
+  test('Runde wird fertig gespielt, wer am weitesten kommt, gewinnt', () {
+    final g = newGame(fields: 12)..commitTurn(points: 13);
+    expect(g.finished, isFalse);
+    expect(g.field(g.teams.first), 12);
+    g.commitTurn(points: 15);
+    expect(g.finished, isTrue);
+    expect(g.winners.single.name, 'T1');
+  });
+
+  test('die Karte hat für jede Strecke genug Felder', () {
+    expect(mapPath, hasLength(31));
+    for (final p in mapPath) {
+      expect(p.dx, inInclusiveRange(.05, .95));
+      expect(p.dy, inInclusiveRange(.05, .95));
+    }
   });
 
   test('Richtig zählt 1, Überspringen 0, Tabu-Verstoß -1', () {
@@ -69,7 +87,7 @@ void main() {
   });
 
   test('Gleichstand hat mehrere Sieger', () {
-    final g = newGame(rounds: 1);
+    final g = newGame(fields: 4);
     g.commitTurn(points: 4);
     g.commitTurn(points: 4);
     expect(g.finished, isTrue);

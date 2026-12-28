@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/figures/
     - assets/objects/
+    - assets/map/
     - assets/sounds/tick.mp3
     - assets/sounds/tick_fast.mp3
     - assets/sounds/alarm.mp3

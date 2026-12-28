@@ -9,7 +9,7 @@ import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/vibration_helper.dart';
-import 'result_screen.dart';
+import 'map_screen.dart';
 
 enum _Step { think, guess, reveal }
 
@@ -63,11 +63,10 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   }
 
   void _next() {
+    final team = game.team, from = team.score;
     game.commitTurn(points: wavelengthPoints(_guess, _target));
-    if (game.finished) {
-      Navigator.pushReplacement(context, pantoRoute(ResultScreen(game: game)));
-      return;
-    }
+    Navigator.push(context, pantoRoute(MapScreen(game: game, moved: team, from: from)));
+    if (game.finished) return;
     setState(() {
       _word.clear();
       _scale = _nextScale();
@@ -83,7 +82,11 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
       _Step.think => (game.team.name, 'Eine Person denkt sich einen Begriff aus und zeigt, wo er liegt.'),
       _Step.guess => (_word.text.trim(), 'Handy an das Team. Wo liegt der Begriff?'),
       _Step.reveal => (
-        points == 1 ? '1 Punkt' : '$points Punkte',
+        points == 0
+            ? 'Kein Feld'
+            : points == 1
+            ? '1 Feld vor'
+            : '$points Felder vor',
         points == 10
             ? 'Volltreffer!'
             : points >= 6
@@ -112,7 +115,7 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
                           RoundIcon(Icons.pause_rounded, label: 'Pause', color: PantoColors.ink, onPressed: _leave),
                           Expanded(
                             child: Text(
-                              'Runde ${game.round} von ${game.settings.rounds}',
+                              'Runde ${game.round}',
                               textAlign: TextAlign.center,
                               style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: PantoColors.ink),
                             ),
@@ -196,11 +199,7 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
                           onPressed: _word.text.trim().isEmpty ? null : _handOver,
                         ),
                         _Step.guess => PillButton(label: 'Auflösen', height: 72, onPressed: _reveal),
-                        _Step.reveal => PillButton(
-                          label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}',
-                          height: 72,
-                          onPressed: _next,
-                        ),
+                        _Step.reveal => PillButton(label: 'Zur Karte', height: 72, onPressed: _next),
                       },
                     ],
                   ),

@@ -8,6 +8,8 @@ class Team {
 
   String name;
   final int colorIndex;
+
+  /// Gelaufene Felder, auch über das Ziel hinaus.
   int score = 0;
 }
 
@@ -31,22 +33,24 @@ class GameSettings {
   const GameSettings({
     required this.mode,
     this.seconds = 60,
-    this.rounds = 3,
+    this.fields = 20,
     this.categories = const {'Alltag', 'Tiere', 'Berufe'},
     this.challenges = false,
   });
 
   final GameMode mode;
   final int seconds;
-  final int rounds;
+
+  /// Länge der Strecke. Wer das letzte Feld erreicht, ist im Ziel.
+  final int fields;
   final Set<String> categories;
   final bool challenges;
 
-  GameSettings copyWith({GameMode? mode, int? seconds, int? rounds, Set<String>? categories, bool? challenges}) =>
+  GameSettings copyWith({GameMode? mode, int? seconds, int? fields, Set<String>? categories, bool? challenges}) =>
       GameSettings(
         mode: mode ?? this.mode,
         seconds: seconds ?? this.seconds,
-        rounds: rounds ?? this.rounds,
+        fields: fields ?? this.fields,
         categories: categories ?? this.categories,
         challenges: challenges ?? this.challenges,
       );
@@ -77,8 +81,9 @@ class Game {
   int bestTurn = 0;
 
   Team get team => teams[_teamIndex];
-  bool get isLastTurn => round == settings.rounds && _teamIndex == teams.length - 1;
-  Team get nextTeam => teams[(_teamIndex + 1) % teams.length];
+
+  /// Feld auf der Karte, höchstens das Ziel.
+  int field(Team t) => min(t.score, settings.fields);
   int get turnPoints => turn.fold(0, (sum, e) => sum + e.mark.points);
   int get turnHits => turn.where((e) => e.mark == Mark.right).length;
 
@@ -109,18 +114,21 @@ class Game {
     entry.mark = entry.mark == Mark.right ? Mark.skipped : Mark.right;
   }
 
-  /// Schreibt die Punkte gut und gibt weiter. [points] nutzt Wavelength.
+  /// Rückt das Team vor und gibt weiter. [points] nutzt Wavelength. Ist ein
+  /// Team im Ziel, wird die Runde noch fertig gespielt, damit alle gleich oft
+  /// dran waren.
   void commitTurn({int? points}) {
     if (finished) return;
     team.score = max(0, team.score + (points ?? turnPoints));
     bestTurn = max(bestTurn, turnHits);
     turn.clear();
-    if (isLastTurn) {
+    final roundOver = _teamIndex == teams.length - 1;
+    if (roundOver && teams.any((t) => t.score >= settings.fields)) {
       finished = true;
       return;
     }
     _teamIndex = (_teamIndex + 1) % teams.length;
-    if (_teamIndex == 0) round++;
+    if (roundOver) round++;
   }
 
   List<Team> get ranking => [...teams]..sort((a, b) => b.score.compareTo(a.score));

@@ -77,7 +77,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final n = _settings.categories.length;
     return [
       if (_mode.usesTimer) '${_settings.seconds} s',
-      _settings.rounds == 1 ? '1 Runde' : '${_settings.rounds} Runden',
+      '${_settings.fields} Felder',
       if (_mode.usesCategories) n == 1 ? _settings.categories.first : '$n Kategorien',
     ].join(', ');
   }
@@ -419,12 +419,12 @@ class _OptionsSheetState extends State<_OptionsSheet> {
               onTap: () => setState(() => _s = _s.copyWith(seconds: s)),
             ),
         ]),
-      _group('Runden', [
-        for (final r in const [1, 2, 3, 5])
+      _group('Strecke', [
+        for (final (name, f) in const [('Kurz', 12), ('Mittel', 20), ('Lang', 30)])
           PickChip(
-            label: '$r',
-            selected: _s.rounds == r,
-            onTap: () => setState(() => _s = _s.copyWith(rounds: r)),
+            label: '$name, $f Felder',
+            selected: _s.fields == f,
+            onTap: () => setState(() => _s = _s.copyWith(fields: f)),
           ),
       ]),
       if (_s.mode.usesCategories)

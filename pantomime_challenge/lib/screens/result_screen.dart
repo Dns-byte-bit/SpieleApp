@@ -94,7 +94,7 @@ class _ResultScreenState extends State<ResultScreen> {
                               ),
                             ),
                             Text(
-                              winners.length == 1 ? 'gewinnt!' : 'Gleich viele Punkte',
+                              winners.length == 1 ? 'gewinnt!' : 'Gleich weit gekommen',
                               style: pantoText(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
                             ),
                           ],

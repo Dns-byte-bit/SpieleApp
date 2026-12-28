@@ -242,7 +242,7 @@ class ScoreList extends StatelessWidget {
   );
 }
 
-/// Auswahlfeld in einem Bogen: Zeit, Runden, Kategorien.
+/// Auswahlfeld in einem Bogen: Zeit, Strecke, Kategorien.
 class PickChip extends StatelessWidget {
   const PickChip({super.key, required this.label, required this.selected, required this.onTap, this.icon});
 

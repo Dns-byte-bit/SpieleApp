@@ -21,7 +21,7 @@ Future<void> recordGame(Game game) async {
   await stats.addGameStatistic(
     gameMode: statisticsKey(s.mode),
     score: best,
-    duration: s.seconds * s.rounds * game.teams.length,
+    duration: s.seconds * game.round * game.teams.length,
     players: game.teams.length,
   );
   final data = stats.getStatistics();

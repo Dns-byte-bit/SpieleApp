@@ -45,6 +45,9 @@ class Prop extends StatelessWidget {
     for (final n in [for (final m in GameMode.values) m.name, 'right', 'timeup', 'win']) {
       precacheImage(image(n), context, onError: (_, __) {});
     }
+    for (final n in ['jungle', 'goal', 'pawn_rot', 'pawn_blau', 'pawn_gruen', 'pawn_lila']) {
+      precacheImage(AssetImage('assets/map/$n.webp'), context, onError: (_, __) {});
+    }
   }
 
   @override

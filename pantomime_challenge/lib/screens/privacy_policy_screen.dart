@@ -53,9 +53,10 @@ Im Falle datenschutzrechtlicher Verstöße steht dem Betroffenen ein Beschwerder
             _buildSection('4. Kontakt', '''
 Bei Fragen zum Datenschutz können Sie uns unter folgender E-Mail-Adresse kontaktieren:
 
-E-Mail: privacy@pantomime-challenge.com
+Verantwortlich: Denis Boztepe
+E-Mail: denisboztepecontact@gmail.com
 
-Stand: ${DateTime.now().year}
+Stand: Dezember 2026
               '''),
           ],
         ),

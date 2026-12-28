@@ -51,7 +51,7 @@ Beiträge sind willkommen! Bitte erstelle einen Pull Request oder öffne ein Iss
 
 Bei Fragen oder Problemen:
 - GitHub Issues
-- Email: support@pantomime-challenge.com
+- Email: denisboztepecontact@gmail.com
 
 ---
 

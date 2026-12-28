@@ -1,156 +1,38 @@
-# Datenschutzerklärung - Pantomime Challenge
+# Datenschutzerklärung – Panto
 
-**Stand:** Dezember 2024  
-**Version:** 1.0
+## 1. Das Wichtigste
 
-## 1. Einleitung
+Panto sammelt keine personenbezogenen Daten. Die App hat kein Benutzerkonto, keine Werbung, keine In-App-Käufe und keine Analyse-Dienste. Sie funktioniert ohne Internet.
 
-Diese Datenschutzerklärung informiert Sie über die Erhebung, Verarbeitung und Nutzung Ihrer personenbezogenen Daten bei der Nutzung der App "Pantomime Challenge" (im Folgenden "App").
+## 2. Was auf Ihrem Gerät bleibt
 
-## 2. Verantwortlicher
+Einstellungen, Spielstatistik und Erfolge speichert die App nur auf Ihrem Gerät. Teamnamen, Begriffe und Zeichnungen gibt es nur während des Spiels. Nichts davon wird an uns übertragen. Wenn Sie die App löschen, sind auch diese Daten auf dem Gerät gelöscht.
 
-**Entwickler:** [Ihr Name]  
-**E-Mail:** [Ihre E-Mail]  
-**Website:** [Ihre Website]
+**Teilen**
 
-## 3. Welche Daten werden erfasst?
+Wenn Sie Freunde einladen, öffnet sich das Teilen-Menü Ihres Geräts. Was Sie dort versenden, bestimmen Sie selbst. Es gelten die Datenschutzregeln der gewählten App.
 
-### 3.1 Automatisch erfasste Daten
-- **Geräteinformationen:** Betriebssystem, App-Version, Gerätemodell
-- **Nutzungsdaten:** Spielstatistiken, bevorzugte Kategorien, Spielmodi
-- **Performance-Daten:** App-Crashes, Ladezeiten, Performance-Metriken
+**App-Store**
 
-### 3.2 Manuell eingegebene Daten
-- **Spielernamen:** Namen, die Sie für das Spiel eingeben
-- **Spieleinstellungen:** Gewählte Kategorien, Timer-Einstellungen, Theme-Präferenzen
+Beim Herunterladen verarbeitet der jeweilige App-Store Daten nach seinen eigenen Datenschutzregeln.
 
-### 3.3 Nicht erfasste Daten
-- **Keine persönlichen Daten:** Name, E-Mail, Telefonnummer, Adresse
-- **Keine Standortdaten:** GPS oder andere Standortinformationen
-- **Keine Kontaktdaten:** Adressbuch oder andere Kontakte
+## 3. Ihre Rechte
 
-## 4. Zweck der Datenverarbeitung
+Sie haben jederzeit das Recht, unentgeltlich Auskunft über Herkunft, Empfänger und Zweck Ihrer gespeicherten personenbezogenen Daten zu erhalten. Sie haben außerdem ein Recht, die Berichtigung oder Löschung dieser Daten zu verlangen.
 
-### 4.1 App-Funktionalität
-- Bereitstellung der Spielfunktionen
-- Speicherung von Spielständen und Einstellungen
-- Personalisierung der App-Erfahrung
+**Widerruf Ihrer Einwilligung zur Datenverarbeitung**
 
-### 4.2 Verbesserung der App
-- Analyse von Nutzungsmustern
-- Identifikation und Behebung von Fehlern
-- Performance-Optimierung
+Viele Datenverarbeitungsvorgänge sind nur mit Ihrer ausdrücklichen Einwilligung möglich. Sie können eine bereits erteilte Einwilligung jederzeit widerrufen.
 
-### 4.3 Technische Unterstützung
-- Behebung von Problemen
-- App-Updates und Wartung
+**Beschwerde bei der zuständigen Aufsichtsbehörde**
 
-## 5. Rechtsgrundlage
+Im Falle datenschutzrechtlicher Verstöße steht dem Betroffenen ein Beschwerderecht bei der zuständigen Aufsichtsbehörde zu.
 
-Die Verarbeitung Ihrer Daten erfolgt auf Grundlage von:
-- **Art. 6 Abs. 1 lit. b) DSGVO:** Erfüllung des Nutzungsvertrags
-- **Art. 6 Abs. 1 lit. f) DSGVO:** Berechtigtes Interesse an der App-Verbesserung
+## 4. Kontakt
 
-## 6. Datenweitergabe
+Bei Fragen zum Datenschutz können Sie uns unter folgender E-Mail-Adresse kontaktieren:
 
-### 6.1 Keine Weitergabe an Dritte
-Wir geben Ihre Daten nicht an Dritte weiter, es sei denn:
-- Sie haben ausdrücklich zugestimmt
-- Es ist gesetzlich vorgeschrieben
-- Es ist für die App-Funktionalität erforderlich
+Verantwortlich: Denis Boztepe
+E-Mail: denisboztepecontact@gmail.com
 
-### 6.2 Dienstleister
-Folgende Dienstleister können Zugriff auf technische Daten haben:
-- **App Store/Google Play:** Für App-Distribution und Updates
-- **Analytics-Dienste:** Für anonymisierte Nutzungsstatistiken (falls verwendet)
-
-## 7. Datenspeicherung
-
-### 7.1 Speicherdauer
-- **Spieldaten:** Lokal auf Ihrem Gerät gespeichert
-- **Analytics-Daten:** Maximal 2 Jahre (anonymisiert)
-- **Crash-Reports:** Maximal 1 Jahr
-
-### 7.2 Löschung
-- Bei App-Deinstallation werden alle lokalen Daten gelöscht
-- Analytics-Daten werden automatisch nach Ablauf der Speicherdauer gelöscht
-
-## 8. Ihre Rechte
-
-Sie haben folgende Rechte:
-- **Auskunft:** Über die zu Ihrer Person gespeicherten Daten
-- **Berichtigung:** Falscher oder unvollständiger Daten
-- **Löschung:** Ihrer personenbezogenen Daten
-- **Einschränkung:** Der Datenverarbeitung
-- **Datenübertragbarkeit:** Ihrer Daten in einem strukturierten Format
-- **Widerspruch:** Gegen die Datenverarbeitung
-
-## 9. Datensicherheit
-
-### 9.1 Technische Maßnahmen
-- Verschlüsselte Datenübertragung (HTTPS)
-- Sichere lokale Datenspeicherung
-- Regelmäßige Sicherheitsupdates
-
-### 9.2 Organisatorische Maßnahmen
-- Zugriffsbeschränkungen auf personenbezogene Daten
-- Schulung der Mitarbeiter im Datenschutz
-- Regelmäßige Datenschutz-Audits
-
-## 10. Cookies und Tracking
-
-### 10.1 Keine Cookies
-Die App verwendet keine Cookies oder ähnliche Tracking-Technologien.
-
-### 10.2 Analytics (Optional)
-Falls Analytics-Dienste verwendet werden:
-- Nur anonymisierte Daten
-- Keine personenbezogenen Informationen
-- Opt-out-Möglichkeit in den App-Einstellungen
-
-## 11. Kinder und Jugendliche
-
-### 11.1 Altersfreigabe
-Die App ist für alle Altersgruppen geeignet (6+).
-
-### 11.2 Besonderer Schutz
-- Keine Erfassung von Daten von Kindern unter 13 Jahren
-- Keine gezielte Werbung an Kinder
-- Eltern können die App-Nutzung kontrollieren
-
-## 12. Internationale Datenübertragung
-
-### 12.1 Standort der Datenverarbeitung
-- **Primär:** Deutschland/EU
-- **Backup:** EU-konforme Cloud-Dienste
-
-### 12.2 Angemessenheitsbeschluss
-Bei Datenübertragung außerhalb der EU wird sichergestellt, dass ein angemessenes Datenschutzniveau besteht.
-
-## 13. Änderungen der Datenschutzerklärung
-
-### 13.1 Benachrichtigung
-Bei Änderungen werden Sie:
-- Über die App benachrichtigt
-- Um Zustimmung gebeten (falls erforderlich)
-- Über die Änderungen informiert
-
-### 13.2 Versionierung
-Jede Änderung wird mit einer neuen Versionsnummer versehen.
-
-## 14. Kontakt
-
-Bei Fragen zum Datenschutz:
-- **E-Mail:** [Ihre E-Mail]
-- **Postalisch:** [Ihre Adresse]
-- **Telefon:** [Ihre Telefonnummer]
-
-## 15. Aufsichtsbehörde
-
-Sie haben das Recht, sich bei der zuständigen Aufsichtsbehörde zu beschweren:
-- **Bundesbeauftragter für den Datenschutz und die Informationsfreiheit**
-- **Landesdatenschutzbeauftragte** Ihres Bundeslandes
-
----
-
-**Diese Datenschutzerklärung wurde zuletzt am [Datum] aktualisiert.** 
+Stand: Dezember 2026

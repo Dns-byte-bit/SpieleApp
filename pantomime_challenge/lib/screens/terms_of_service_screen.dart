@@ -31,7 +31,7 @@ Diese Nutzungsbedingungen regeln die Nutzung der mobilen App "Panto" (nachfolgen
 
 Durch die Nutzung der App erklären Sie sich mit diesen Nutzungsbedingungen einverstanden. Wenn Sie nicht mit diesen Bedingungen einverstanden sind, nutzen Sie die App nicht.
 
-Die App wird von [Ihr Name/Unternehmen] (nachfolgend "Betreiber" genannt) bereitgestellt.
+Die App wird von Denis Boztepe (nachfolgend "Betreiber" genannt) bereitgestellt.
               '''),
 
             _buildSection('2. Nutzung der App', '''
@@ -63,9 +63,9 @@ Die fortgesetzte Nutzung der App nach Änderungen stellt Ihre Zustimmung zu den 
             _buildSection('6. Kontakt', '''
 Bei Fragen zu diesen Nutzungsbedingungen können Sie uns unter folgender E-Mail-Adresse kontaktieren:
 
-E-Mail: legal@pantomime-challenge.com
+E-Mail: denisboztepecontact@gmail.com
 
-Stand: ${DateTime.now().year}
+Stand: Dezember 2026
               '''),
           ],
         ),

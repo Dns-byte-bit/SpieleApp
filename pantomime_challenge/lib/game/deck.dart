@@ -15,60 +15,56 @@ class WordCard {
   final String? challenge;
 }
 
-/// Zieht die Karten für ein Spiel. Tabu und Geräusche haben eigene Stapel,
-/// weil nicht jeder Begriff dafür taugt.
+/// Zieht die Karten für ein Spiel. Jede Art bekommt nur Begriffe, die zu ihr
+/// passen, und kein Begriff kommt doppelt, solange es noch neue gibt.
 class Deck {
   Deck({required this.mode, required Iterable<String> categories, this.withChallenges = false, Random? random})
     : _random = random ?? Random() {
-    final words = {for (final c in categories) ...?categoryWords[c]};
-    _words = _Pile(words.isEmpty ? {for (final w in categoryWords.values) ...w} : words, _random);
-    _sounds = _Pile(soundWords, _random);
-    _taboo = _Pile(tabooCards.keys, _random);
+    final all = {for (final list in categoryWords.values) ...list};
+    final picked = {for (final c in categories) ...?categoryWords[c]};
+    final words = picked.isEmpty ? all : picked;
+    _piles = {
+      GameMode.pantomime: _pile(words.where(mimeWords.contains)),
+      GameMode.draw: _pile(words.where((w) => !notDrawable.contains(w))),
+      GameMode.explain: _pile(words),
+      GameMode.taboo: _pile(tabooCards.keys),
+      GameMode.sound: _pile(soundWords),
+    };
   }
 
   final GameMode mode;
   final bool withChallenges;
   final Random _random;
-  late final _Pile _words, _sounds, _taboo;
-  String? _last;
+  late final Map<GameMode, List<String>> _piles;
+
+  /// Schon gespielte Begriffe, der letzte steht hinten.
+  final List<String> _used = [];
+
+  List<String> _pile(Iterable<String> words) => words.toList()..shuffle(_random);
+
+  String _next(List<String> pile) {
+    var i = pile.indexWhere((w) => !_used.contains(w));
+    if (i < 0) {
+      // Alles gespielt: neu mischen, nur der letzte Begriff wartet noch.
+      final last = _used.last;
+      _used.removeWhere((w) => w != last && pile.contains(w));
+      pile.shuffle(_random);
+      i = pile.indexWhere((w) => w != last);
+    }
+    _used.add(pile[i]);
+    return pile[i];
+  }
 
   WordCard draw() {
     final cardMode = mode == GameMode.mix ? GameMode.mixable[_random.nextInt(GameMode.mixable.length)] : mode;
-    final taboo = cardMode == GameMode.taboo;
-    final term = _last =
-        (taboo
-                ? _taboo
-                : cardMode == GameMode.sound
-                ? _sounds
-                : _words)
-            .draw(_last);
+    final term = _next(_piles[cardMode]!);
     return WordCard(
       term,
       cardMode,
-      forbidden: taboo ? tabooCards[term]! : const [],
+      forbidden: cardMode == GameMode.taboo ? tabooCards[term]! : const [],
       challenge: withChallenges && cardMode == GameMode.pantomime
           ? challenges[_random.nextInt(challenges.length)]
           : null,
     );
-  }
-}
-
-/// Gemischter Stapel. Ist er leer, wird neu gemischt.
-class _Pile {
-  _Pile(Iterable<String> all, this._random) : _all = all.toList();
-
-  final List<String> _all;
-  final Random _random;
-  final List<String> _pile = [];
-
-  /// [last] kommt nicht zweimal hintereinander.
-  String draw(String? last) {
-    if (_pile.isEmpty) {
-      _pile
-        ..addAll(_all)
-        ..shuffle(_random);
-    }
-    if (_pile.length > 1 && _pile.last == last) _pile.insert(0, _pile.removeLast());
-    return _pile.removeLast();
   }
 }

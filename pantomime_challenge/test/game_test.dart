@@ -175,6 +175,28 @@ void main() {
     }
   });
 
+  test('jede Art bekommt nur Begriffe, die zu ihr passen, aus jedem Thema genug', () {
+    final all = {for (final w in categoryWords.values) ...w};
+    expect(all.containsAll(mimeWords), isTrue);
+    expect(all.containsAll(notDrawable), isTrue);
+    for (final MapEntry(key: name, value: words) in categoryWords.entries) {
+      expect(words.where(mimeWords.contains).length, greaterThanOrEqualTo(20), reason: name);
+      expect(words.where((w) => !notDrawable.contains(w)).length, greaterThanOrEqualTo(20), reason: name);
+    }
+    final d = Deck(mode: GameMode.mix, categories: const [], random: Random(4));
+    for (var i = 0; i < 400; i++) {
+      final c = d.draw();
+      if (c.mode == GameMode.pantomime) expect(mimeWords, contains(c.term));
+      if (c.mode == GameMode.draw) expect(notDrawable, isNot(contains(c.term)));
+    }
+  });
+
+  test('im Mix kommt kein Begriff doppelt, auch nicht in einer anderen Art', () {
+    final d = Deck(mode: GameMode.mix, categories: const [], random: Random(5));
+    final terms = [for (var i = 0; i < 150; i++) d.draw().term];
+    expect(terms.toSet(), hasLength(150));
+  });
+
   test('Begriffe sind kurz, einfach und nicht doppelt', () {
     for (final list in [...categoryWords.values, soundWords, tabooCards.keys.toList()]) {
       expect(list.length, greaterThanOrEqualTo(40));

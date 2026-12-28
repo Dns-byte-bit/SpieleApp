@@ -69,7 +69,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 children: [
                   _buildStatRow('Alle Spiele', '${_statistics['total_games'] ?? 0}'),
                   SizedBox(height: 10.h),
-                  for (final m in GameMode.values) ...[
+                  for (final m in GameMode.games) ...[
                     Divider(color: Colors.white.withValues(alpha: .2)),
                     _buildStatRow(m.label, _modeStats(m)),
                   ],

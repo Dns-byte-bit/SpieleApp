@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -27,16 +25,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size(820, 1180)};
 
 Finder button(String label) => find.widgetWithText(PillButton, label);
-
-/// Zieht immer die Mitte.
-class _Middle implements Random {
-  @override
-  bool nextBool() => false;
-  @override
-  double nextDouble() => .5;
-  @override
-  int nextInt(int max) => 0;
-}
 
 Game game(GameMode mode, {int fields = 2, int rounds = 5}) => Game(
   teams: [Team('Die Lauten', 0), Team('Die Schlauen', 1)],
@@ -183,19 +171,26 @@ void main() {
     await t.drag(find.byType(CustomPaint).last, const Offset(20, 20), warnIfMissed: false);
   });
 
-  testWidgets('Wavelength: geheime Stelle, Hinweis, raten, Punkte, nie eine Karte', (t) async {
+  testWidgets('Wavelength: Zeiger einstellen, verdecken, raten, Punkte, nie eine Karte', (t) async {
     final g = game(GameMode.wavelength, rounds: 1);
-    await show(t, WavelengthScreen(game: g, random: _Middle()));
+    await show(t, WavelengthScreen(game: g));
     expect(find.text('Runde 1 von 1'), findsOneWidget);
     expect(find.bySemanticsLabel('Position auf der Skala'), findsNothing);
     for (final team in g.teams.toList()) {
       expect(find.text(team.name), findsWidgets);
       await t.tap(button('Bereit'));
       await settle(t);
-      await t.tap(button('Hinweis gesagt'));
+      final dial = find.bySemanticsLabel('Position auf der Skala');
+      await t.tap(button('Verdecken'), warnIfMissed: false);
       await settle(t);
-      if (team == g.teams.last) {
-        final dial = find.bySemanticsLabel('Position auf der Skala');
+      expect(button('Auflösen'), findsNothing, reason: 'erst einstellen');
+      await t.tapAt(t.getTopLeft(dial) + const Offset(5, 160));
+      await settle(t);
+      expect(t.getSemantics(dial).value, isNot('50 Prozent'));
+      await t.tap(button('Verdecken'));
+      await settle(t);
+      expect(t.getSemantics(dial).value, '50 Prozent', reason: 'die Stelle bleibt geheim');
+      if (team == g.teams.first) {
         await t.tapAt(t.getTopLeft(dial) + const Offset(5, 160));
         await settle(t);
       }
@@ -214,13 +209,15 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('Wavelength ist auf dem Start ein eigenes Spiel ohne Blättern', (t) async {
+  testWidgets('auf dem Start stehen genau zwei Spiele, Wavelength ohne Felder', (t) async {
     await show(t);
+    for (final m in GameMode.mixable) {
+      expect(find.text(m.label), findsNothing);
+    }
     await t.tap(find.text('Wavelength'));
     await settle(t);
     expect(find.text('5 Runden'), findsOneWidget);
     expect(find.textContaining('Felder'), findsNothing);
-    expect(find.byTooltip('Nächster Modus'), findsNothing);
     await t.tap(find.text('Ändern'));
     await settle(t);
     expect(find.text('Themen'), findsNothing);
@@ -363,18 +360,10 @@ void main() {
 
   // Ein Überlauf lässt den Test von selbst scheitern.
   sizes.forEach((name, size) {
-    for (final mode in GameMode.values) {
+    for (final mode in GameMode.games) {
       testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
         await show(t, null, size);
-        if (mode == GameMode.mix) {
-          await t.tap(button('Spielen'));
-        } else if (mode == GameMode.wavelength) {
-          await t.tap(find.text(mode.label));
-        } else {
-          await t.scrollUntilVisible(find.text(mode.label), 120, scrollable: find.byType(Scrollable).last);
-          await settle(t);
-          await t.tap(find.text(mode.label));
-        }
+        await t.tap(mode == GameMode.mix ? button('Spielen') : find.text(mode.label));
         await settle(t);
         await t.tap(find.text('Team'));
         await settle(t);
@@ -382,7 +371,16 @@ void main() {
         await settle(t);
         if (mode == GameMode.wavelength) {
           for (var i = 0; i < 6; i++) {
-            for (final b in ['Bereit', 'Hinweis gesagt', 'Auflösen', 'Weiter']) {
+            for (final b in ['Bereit', 'Verdecken', 'Auflösen', 'Weiter']) {
+              if (b == 'Verdecken') {
+                await t.tapAt(t.getCenter(find.bySemanticsLabel('Position auf der Skala')));
+                await settle(t);
+              }
+              if (b == 'Verdecken' || b == 'Auflösen') {
+                final scroll = t.state<ScrollableState>(find.byType(Scrollable).first).position;
+                expect(scroll.maxScrollExtent, lessThan(56), reason: '$b: höchstens „Andere Skala“ liegt tiefer');
+                if (b == 'Auflösen') expect(scroll.maxScrollExtent, 0, reason: 'ganze Skala sichtbar');
+              }
               await t.tap(button(b));
               await settle(t);
             }

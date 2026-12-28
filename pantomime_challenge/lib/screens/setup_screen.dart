@@ -25,31 +25,14 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   late GameSettings _settings;
-  late final PageController _pages;
   final List<Team> _teams = [Team(teamNames[0], 0), Team(teamNames[1], 1)];
 
-  /// Wavelength ist ein eigenes Spiel, dort gibt es nichts zu blättern.
-  late final List<GameMode> _modes = widget.mode.usesMap ? GameMode.onMap : [widget.mode];
-
   GameMode get _mode => _settings.mode;
-  int get _index => _modes.indexOf(_mode);
 
   @override
   void initState() {
     super.initState();
     _settings = GameSettings(mode: widget.mode, seconds: SettingsService().timerSeconds);
-    _pages = PageController(initialPage: _index);
-  }
-
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
-
-  void _goTo(int page) {
-    if (page < 0 || page >= _modes.length) return;
-    _pages.animateToPage(page, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
   void _addTeam() {
@@ -78,12 +61,11 @@ class _SetupScreenState extends State<SetupScreen> {
     return [
       '${_settings.seconds} s',
       '${_settings.fields} Felder',
-      if (_mode.usesCategories)
-        switch (c.length) {
-          0 => 'alle Themen',
-          1 => c.first,
-          final n => '$n Themen',
-        },
+      switch (c.length) {
+        0 => 'alle Themen',
+        1 => c.first,
+        final n => '$n Themen',
+      },
     ].join(', ');
   }
 
@@ -102,13 +84,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 Expanded(
                   child: Stack(
                     children: [
-                      PageView.builder(
-                        controller: _pages,
-                        clipBehavior: Clip.none,
-                        onPageChanged: (i) => setState(() => _settings = _settings.copyWith(mode: _modes[i])),
-                        itemCount: _modes.length,
-                        itemBuilder: (_, i) => _ModePage(_modes[i]),
-                      ),
+                      Positioned.fill(child: _ModePage(_mode)),
                       Positioned(
                         left: 10,
                         right: 10,
@@ -121,21 +97,6 @@ class _SetupScreenState extends State<SetupScreen> {
                               color: fg,
                               onPressed: () => Navigator.pop(context),
                             ),
-                            const Spacer(),
-                            if (_modes.length > 1) ...[
-                              RoundIcon(
-                                Icons.chevron_left_rounded,
-                                label: 'Voriger Modus',
-                                color: fg,
-                                onPressed: _index == 0 ? null : () => _goTo(_index - 1),
-                              ),
-                              RoundIcon(
-                                Icons.chevron_right_rounded,
-                                label: 'Nächster Modus',
-                                color: fg,
-                                onPressed: _index == _modes.length - 1 ? null : () => _goTo(_index + 1),
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -435,8 +396,6 @@ class _OptionsSheetState extends State<_OptionsSheet> {
               onTap: () => setState(() => _s = _s.copyWith(fields: f)),
             ),
         ]),
-      ],
-      if (_s.mode.usesCategories)
         _group('Themen', [
           PickChip(
             label: 'Alle',
@@ -446,7 +405,6 @@ class _OptionsSheetState extends State<_OptionsSheet> {
           for (final c in categoryWords.keys)
             PickChip(label: c, selected: _s.categories.contains(c), onTap: () => _toggleCategory(c)),
         ]),
-      if (_s.mode.allowsChallenges)
         Padding(
           padding: const EdgeInsets.only(bottom: 22),
           child: SwitchListTile.adaptive(
@@ -466,6 +424,7 @@ class _OptionsSheetState extends State<_OptionsSheet> {
             ),
           ),
         ),
+      ],
       PillButton.ink(label: 'Übernehmen', onPressed: () => Navigator.pop(context, _s)),
     ],
   );

@@ -12,37 +12,37 @@ import '../utils/sound_helper.dart';
 import '../utils/vibration_helper.dart';
 import 'result_screen.dart';
 
-enum _Step { ready, clue, guess, reveal }
+enum _Step { ready, place, guess, reveal }
 
-/// Wavelength: Eine Person sieht eine geheime Stelle auf der Skala und sagt
-/// einen Hinweis, der genau dort liegt. Ihr Team dreht den Zeiger dorthin.
+/// Wavelength: Eine Person denkt sich etwas aus und stellt heimlich ein, wo es
+/// auf der Skala liegt. Ihr Team versucht, dieselbe Stelle zu treffen.
 /// Es gibt Punkte, keine Karte und keine Zeit.
 class WavelengthScreen extends StatefulWidget {
-  const WavelengthScreen({super.key, required this.game, this.random});
+  const WavelengthScreen({super.key, required this.game});
 
   final Game game;
-  final Random? random;
 
   @override
   State<WavelengthScreen> createState() => _WavelengthScreenState();
 }
 
 class _WavelengthScreenState extends State<WavelengthScreen> {
-  late final _random = widget.random ?? Random();
   final List<(String, String)> _pile = [];
   late (String, String) _scale = _nextScale();
-  late double _target = _nextTarget();
   _Step _step = _Step.ready;
+
+  /// Heimlich eingestellte Stelle. Leer, bis der Zeiger bewegt wurde.
+  double? _placed;
   double _guess = .5;
+
+  double get _target => _placed ?? .5;
 
   Game get game => widget.game;
 
   (String, String) _nextScale() {
-    if (_pile.isEmpty) _pile.addAll([...scales]..shuffle(_random));
+    if (_pile.isEmpty) _pile.addAll([...scales]..shuffle());
     return _pile.removeLast();
   }
-
-  double _nextTarget() => .06 + _random.nextDouble() * .88;
 
   Future<void> _leave() async {
     if (await confirmLeave(context) && mounted) Navigator.pop(context);
@@ -66,7 +66,7 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
     }
     setState(() {
       _scale = _nextScale();
-      _target = _nextTarget();
+      _placed = null;
       _guess = .5;
       _step = _Step.ready;
     });
@@ -121,13 +121,13 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
                         label: 'Bereit',
                         height: 76,
                         fontSize: 25,
-                        onPressed: () => setState(() => _step = _Step.clue),
+                        onPressed: () => setState(() => _step = _Step.place),
                       ),
-                      _Step.clue => PillButton(
-                        label: 'Hinweis gesagt',
+                      _Step.place => PillButton(
+                        label: 'Verdecken',
                         height: 76,
                         fontSize: 25,
-                        onPressed: () => setState(() => _step = _Step.guess),
+                        onPressed: _placed == null ? null : () => setState(() => _step = _Step.guess),
                       ),
                       _Step.guess => PillButton(label: 'Auflösen', height: 76, fontSize: 25, onPressed: _reveal),
                       _Step.reveal => PillButton(label: 'Weiter', height: 76, fontSize: 25, onPressed: _next),
@@ -142,8 +142,9 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
     ),
   );
 
+  /// Auf kleinen Displays einzeilig, damit die ganze Skala zu sehen ist.
   Widget _title(String text) => SizedBox(
-    height: 96,
+    height: MediaQuery.sizeOf(context).height < 640 ? 48 : 96,
     width: double.infinity,
     child: Center(child: BigWord(text, max: 52, color: PantoColors.ink)),
   );
@@ -172,14 +173,14 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   List<Widget> _play() {
     final points = wavelengthPoints(_guess, _target);
     final (title, hint) = switch (_step) {
-      _Step.guess => ('Wo liegt es?', 'Handy an das Team. Dreht den Zeiger dorthin, wo der Hinweis hinpasst.'),
+      _Step.guess => ('Wo liegt es?', 'Sag dein Wort laut und gib das Handy deinem Team. Ihr stellt den Zeiger ein.'),
       _Step.reveal => switch (points) {
         3 => ('3 Punkte', 'Volltreffer!'),
         2 => ('2 Punkte', 'Fast genau getroffen.'),
         1 => ('1 Punkt', 'Gerade noch dran.'),
         _ => ('Kein Punkt', 'Das war zu weit weg.'),
       },
-      _ => ('Gib einen Hinweis', 'Sag laut etwas, das genau zur bunten Stelle passt.'),
+      _ => ('Denk dir was aus', 'Zum Beispiel ein Essen oder einen Star. Stell heimlich ein, wo das für dich liegt.'),
     };
     return [
       _title(title),
@@ -187,9 +188,13 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
       _text(hint),
       const SizedBox(height: 24),
       _Dial(
-        value: _step == _Step.clue ? null : _guess,
-        target: _step == _Step.guess ? null : _target,
-        onChanged: _step == _Step.guess ? (v) => setState(() => _guess = v) : null,
+        value: _step == _Step.place ? _target : _guess,
+        target: _step == _Step.reveal ? _target : null,
+        onChanged: switch (_step) {
+          _Step.place => (v) => setState(() => _placed = v),
+          _Step.guess => (v) => setState(() => _guess = v),
+          _ => null,
+        },
       ),
       const SizedBox(height: 10),
       Row(
@@ -200,10 +205,13 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
           Expanded(child: _pole(_scale.$2, TextAlign.right)),
         ],
       ),
-      if (_step == _Step.clue) ...[
+      if (_step == _Step.place) ...[
         const SizedBox(height: 14),
         TextButton(
-          onPressed: () => setState(() => _scale = _nextScale()),
+          onPressed: () => setState(() {
+            _scale = _nextScale();
+            _placed = null;
+          }),
           style: TextButton.styleFrom(minimumSize: const Size(0, 48), foregroundColor: PantoColors.ink),
           child: Text(
             'Andere Skala',
@@ -225,12 +233,12 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   );
 }
 
-/// Halbkreis-Skala, per Finger oder Bedienhilfe verstellbar. Ohne [value] fehlt
-/// der Zeiger, ohne [target] bleibt die gesuchte Stelle geheim.
+/// Halbkreis-Skala, per Finger oder Bedienhilfe verstellbar. Ohne [target]
+/// bleibt die gesuchte Stelle geheim.
 class _Dial extends StatelessWidget {
   const _Dial({required this.value, required this.target, required this.onChanged});
 
-  final double? value;
+  final double value;
   final double? target;
   final ValueChanged<double>? onChanged;
 
@@ -247,15 +255,14 @@ class _Dial extends StatelessWidget {
       final w = min(box.maxWidth, 420.0);
       final size = Size(w, w / 2 + _DialPainter.hub);
       final move = onChanged == null ? null : (Offset p) => _move(p, size);
-      final spot = value ?? target ?? .5;
       return Semantics(
         slider: true,
         label: 'Position auf der Skala',
-        value: '${(spot * 100).round()} Prozent',
-        increasedValue: '${((spot + .1).clamp(0, 1) * 100).round()} Prozent',
-        decreasedValue: '${((spot - .1).clamp(0, 1) * 100).round()} Prozent',
-        onIncrease: onChanged == null ? null : () => onChanged!((spot + .1).clamp(0, 1)),
-        onDecrease: onChanged == null ? null : () => onChanged!((spot - .1).clamp(0, 1)),
+        value: '${(value * 100).round()} Prozent',
+        increasedValue: '${((value + .1).clamp(0, 1) * 100).round()} Prozent',
+        decreasedValue: '${((value - .1).clamp(0, 1) * 100).round()} Prozent',
+        onIncrease: onChanged == null ? null : () => onChanged!((value + .1).clamp(0, 1)),
+        onDecrease: onChanged == null ? null : () => onChanged!((value - .1).clamp(0, 1)),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: move == null ? null : (d) => move(d.localPosition),
@@ -280,7 +287,7 @@ class _DialPainter extends CustomPainter {
 
   static const hub = 26.0;
 
-  final double? value;
+  final double value;
   final double? target;
   final double reveal;
 
@@ -322,8 +329,7 @@ class _DialPainter extends CustomPainter {
         inner = reach;
       }
     }
-    final v = value;
-    if (v != null) _needle(canvas, c, r, v);
+    _needle(canvas, c, r, value);
     canvas.drawCircle(c, 22, Paint()..color = PantoColors.ink);
     canvas.drawCircle(c, 8, Paint()..color = Colors.white);
   }

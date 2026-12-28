@@ -21,8 +21,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static final _single = GameMode.mixable;
-
   bool _lettersReady = false;
 
   @override
@@ -89,21 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
                     child: _MixButton(onPressed: _open),
                   ),
-                  Text(
-                    'Oder nur eine Art spielen',
-                    style: pantoText(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white),
-                  ),
-                  SizedBox(
-                    height: 116,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _single.length,
-                      itemBuilder: (_, i) => _ModeItem(_single[i], onTap: () => _open(_single[i])),
-                    ),
-                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 6, 22, 14),
+                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
                     child: _WavelengthCard(onTap: () => _open(GameMode.wavelength)),
                   ),
                 ],
@@ -225,41 +210,6 @@ class _Logo extends StatelessWidget {
           maxWidth: cell * 2.02,
           maxHeight: cell * 2.02,
           child: Image(image: Prop.image('letter_$c'), width: cell * 2.02, filterQuality: FilterQuality.medium),
-        ),
-      ),
-    ),
-  );
-}
-
-class _ModeItem extends StatelessWidget {
-  const _ModeItem(this.mode, {required this.onTap});
-
-  final GameMode mode;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '${mode.label}. ${mode.tagline}',
-    excludeSemantics: true,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      highlightColor: Colors.black.withValues(alpha: .08),
-      hoverColor: Colors.transparent,
-      child: SizedBox(
-        width: 104,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Prop(mode.name, size: 82),
-            const SizedBox(height: 4),
-            Text(
-              mode.label,
-              maxLines: 1,
-              style: pantoText(fontSize: 17, fontWeight: FontWeight.w700, height: 1.1, color: Colors.white),
-            ),
-          ],
         ),
       ),
     ),

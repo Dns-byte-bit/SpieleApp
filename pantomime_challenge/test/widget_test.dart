@@ -14,6 +14,7 @@ import 'package:pantomime_challenge/screens/result_screen.dart';
 import 'package:pantomime_challenge/screens/statistics_screen.dart';
 import 'package:pantomime_challenge/screens/tutorial_screen.dart';
 import 'package:pantomime_challenge/screens/wavelength_screen.dart';
+import 'package:pantomime_challenge/services/own_words.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
 import 'package:pantomime_challenge/services/statistics_service.dart';
 import 'package:pantomime_challenge/ui/figure.dart';
@@ -63,6 +64,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'sound_enabled': false});
     await SettingsService().initialize();
     await StatisticsService().initialize();
+    await OwnWords().initialize();
     Figures.register(const []);
   });
 
@@ -102,6 +104,52 @@ void main() {
     await t.tap(button('Übernehmen'));
     await settle(t);
     expect(find.textContaining('2 Themen'), findsOneWidget);
+  });
+
+  testWidgets('eigene Wörter: eintippen, bleiben gespeichert, spielen mit, wieder weg', (t) async {
+    for (final size in sizes.values) {
+      await t.pumpWidget(const SizedBox());
+      await OwnWords().add('');
+      for (final w in OwnWords().words) {
+        await OwnWords().remove(w);
+      }
+      await show(t, null, size);
+      await t.tap(button('Spielen'));
+      await settle(t);
+      await t.tap(find.text('Hinzufügen'));
+      await settle(t);
+      await t.enterText(find.byType(TextField), '  Oma   Erika , Tim, tim,,');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await settle(t);
+      expect(OwnWords().words, ['Tim', 'Oma Erika']);
+      await t.enterText(find.byType(TextField), 'Herr Müller');
+      await t.ensureVisible(button('Fertig'));
+      await t.tap(button('Fertig'));
+      await settle(t);
+      expect(find.text('3 eigene Wörter'), findsOneWidget);
+
+      await OwnWords().initialize();
+      expect(OwnWords().inGame, hasLength(3));
+
+      await t.tap(find.text('Bearbeiten'));
+      await settle(t);
+      await t.ensureVisible(find.text('Tim'));
+      await t.tap(find.text('Tim'));
+      await settle(t);
+      await t.ensureVisible(find.byType(Switch));
+      await t.tap(find.byType(Switch));
+      await settle(t);
+      await t.ensureVisible(button('Fertig'));
+      await t.tap(button('Fertig'));
+      await settle(t);
+      expect(find.text('2 eigene Wörter, aus'), findsOneWidget);
+      expect(OwnWords().inGame, isEmpty);
+
+      await OwnWords().setActive(true);
+      await t.tap(button('Los geht’s'));
+      await settle(t);
+      expect(t.widget<PlayScreen>(find.byType(PlayScreen)).game.settings.ownWords, ['Herr Müller', 'Oma Erika']);
+    }
   });
 
   testWidgets('ganzes Spiel bis zum Sieger, mit Statistik', (t) async {

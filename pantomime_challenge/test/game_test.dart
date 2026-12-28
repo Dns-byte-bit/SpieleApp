@@ -197,6 +197,19 @@ void main() {
     expect(terms.toSet(), hasLength(150));
   });
 
+  test('eigene Wörter kommen früh und genau einmal, nie bei Tabu oder Geräuschen', () {
+    final own = [for (var i = 0; i < 10; i++) 'Freund $i'];
+    for (var seed = 0; seed < 20; seed++) {
+      final d = Deck(mode: GameMode.mix, categories: const [], ownWords: own, random: Random(seed));
+      final cards = [for (var i = 0; i < 120; i++) d.draw()];
+      final hits = cards.where((c) => own.contains(c.term)).toList();
+      expect(hits.map((c) => c.term).toSet(), hasLength(10));
+      expect(hits, hasLength(10));
+      expect(hits.any((c) => c.mode == GameMode.taboo || c.mode == GameMode.sound), isFalse);
+      expect(cards.take(15).any((c) => own.contains(c.term)), isTrue, reason: 'Start $seed');
+    }
+  });
+
   test('Begriffe sind kurz, einfach und nicht doppelt', () {
     for (final list in [...categoryWords.values, soundWords, tabooCards.keys.toList()]) {
       expect(list.length, greaterThanOrEqualTo(40));

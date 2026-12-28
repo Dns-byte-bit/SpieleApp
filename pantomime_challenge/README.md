@@ -8,6 +8,8 @@ Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
 **Ablauf:** Spiel wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Strecke, Themen und Extra-Aufgaben (bei Wavelength: Runden) lassen sich unter „Ändern“ anpassen.
 
+**Eigene Wörter:** Vor dem Spiel lassen sich Freunde, Insider und Orte eintippen. Jedes kommt im Mix genau einmal dran. Sie bleiben auf dem Gerät.
+
 **Figuren:** Eigene Bilder kommen nach `assets/figures`, siehe [Anleitung](assets/figures/LIESMICH.md).
 
 **3D-Objekte:** Buchstaben und Gegenstände in `assets/objects` entstehen mit Blender aus `tools/render_objects.py`.

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/words.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
+import '../services/own_words.dart';
 import '../services/settings_service.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
@@ -50,8 +51,28 @@ class _SetupScreenState extends State<SetupScreen> {
     if (next != null && mounted) setState(() => _settings = next);
   }
 
+  Future<void> _editWords() async {
+    await showPantoSheet<void>(context, (_) => const _OwnWordsSheet());
+    if (mounted) setState(() {});
+  }
+
+  String get _ownWords {
+    final n = OwnWords().words.length;
+    return [
+      switch (n) {
+        0 => 'Eigene Wörter',
+        1 => '1 eigenes Wort',
+        _ => '$n eigene Wörter',
+      },
+      if (n > 0 && !OwnWords().active) 'aus',
+    ].join(', ');
+  }
+
   Future<void> _start() async {
-    final game = Game(teams: [for (final t in _teams) Team(t.name, t.colorIndex)], settings: _settings);
+    final game = Game(
+      teams: [for (final t in _teams) Team(t.name, t.colorIndex)],
+      settings: _settings.copyWith(ownWords: OwnWords().inGame),
+    );
     Navigator.push(context, pantoRoute(_mode.usesMap ? PlayScreen(game: game) : WavelengthScreen(game: game)));
   }
 
@@ -112,7 +133,9 @@ class _SetupScreenState extends State<SetupScreen> {
                       children: [
                         _teamGrid(fg),
                         const SizedBox(height: 6),
-                        _optionsRow(fg),
+                        if (_mode.usesMap)
+                          _row(fg, _ownWords, OwnWords().words.isEmpty ? 'Hinzufügen' : 'Bearbeiten', _editWords),
+                        _row(fg, _summary, 'Ändern', _adjust),
                         const SizedBox(height: 12),
                         PillButton(label: 'Los geht’s', height: 76, fontSize: 25, onPressed: _start),
                       ],
@@ -206,27 +229,27 @@ class _SetupScreenState extends State<SetupScreen> {
     ),
   );
 
-  Widget _optionsRow(Color fg) => Material(
+  Widget _row(Color fg, String text, String action, VoidCallback onTap) => Material(
     type: MaterialType.transparency,
     child: InkWell(
       borderRadius: BorderRadius.circular(24),
-      onTap: _adjust,
+      onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  _summary,
+                  text,
                   maxLines: 2,
                   style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: fg, height: 1.15),
                 ),
               ),
               const SizedBox(width: 12),
               Text(
-                'Ändern',
+                action,
                 style: pantoText(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -330,6 +353,148 @@ class _RenameSheetState extends State<_RenameSheet> {
       PillButton.ink(label: 'Fertig', onPressed: _done),
     ],
   );
+}
+
+/// Freunde, Insider, Orte: Wörter, die nur diese Gruppe kennt.
+class _OwnWordsSheet extends StatefulWidget {
+  const _OwnWordsSheet();
+
+  @override
+  State<_OwnWordsSheet> createState() => _OwnWordsSheetState();
+}
+
+class _OwnWordsSheetState extends State<_OwnWordsSheet> {
+  final _store = OwnWords();
+  final _c = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    _store.add(_c.text);
+    _c.clear();
+    _focus.requestFocus();
+    setState(() {});
+  }
+
+  void _done() {
+    // Ein Wort, das noch im Feld steht, soll nicht verloren gehen.
+    _store.add(_c.text);
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final full = _store.words.length >= OwnWords.maxWords;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Eigene Wörter',
+          style: pantoText(fontSize: 28, fontWeight: FontWeight.w900, color: PantoColors.ink),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          full
+              ? 'Mehr als ${OwnWords.maxWords} Wörter gehen nicht.'
+              : 'Freunde, Lehrer, Insider: alles, was nur ihr kennt.',
+          style: pantoText(color: PantoColors.muted),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _c,
+          focusNode: _focus,
+          autofocus: _store.words.isEmpty,
+          enabled: !full,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onEditingComplete: _add,
+          style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
+          decoration: InputDecoration(
+            hintText: 'Zum Beispiel Oma Erika',
+            hintStyle: pantoText(fontSize: 20, color: PantoColors.muted),
+            filled: true,
+            fillColor: PantoColors.mist,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: IconButton(
+                tooltip: 'Hinzufügen',
+                onPressed: _c.text.trim().isEmpty ? null : _add,
+                icon: const Icon(Icons.add_circle_rounded, size: 34),
+                color: PantoColors.ink,
+              ),
+            ),
+          ),
+        ),
+        if (_store.words.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final w in _store.words)
+                Semantics(
+                  button: true,
+                  label: '$w entfernen',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: PantoColors.mist,
+                    borderRadius: BorderRadius.circular(24),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => setState(() {
+                        _store.remove(w);
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                w,
+                                style: pantoText(fontWeight: FontWeight.w700, color: PantoColors.ink),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.close_rounded, size: 20, color: PantoColors.muted),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: _store.active,
+            activeThumbColor: Colors.white,
+            activeTrackColor: PantoColors.ink,
+            hoverColor: Colors.transparent,
+            onChanged: (v) => setState(() {
+              _store.setActive(v);
+            }),
+            title: Text(
+              'Im Spiel dabei',
+              style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        PillButton.ink(label: 'Fertig', onPressed: _done),
+      ],
+    );
+  }
 }
 
 class _OptionsSheet extends StatefulWidget {

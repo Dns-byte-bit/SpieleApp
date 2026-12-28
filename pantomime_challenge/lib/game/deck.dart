@@ -18,11 +18,17 @@ class WordCard {
 /// Zieht die Karten für ein Spiel. Jede Art bekommt nur Begriffe, die zu ihr
 /// passen, und kein Begriff kommt doppelt, solange es noch neue gibt.
 class Deck {
-  Deck({required this.mode, required Iterable<String> categories, this.withChallenges = false, Random? random})
-    : _random = random ?? Random() {
+  Deck({
+    required this.mode,
+    required Iterable<String> categories,
+    Iterable<String> ownWords = const [],
+    this.withChallenges = false,
+    Random? random,
+  }) : _random = random ?? Random() {
     final all = {for (final list in categoryWords.values) ...list};
     final picked = {for (final c in categories) ...?categoryWords[c]};
     final words = picked.isEmpty ? all : picked;
+    _own = _pile(ownWords);
     _piles = {
       GameMode.pantomime: _pile(words.where(mimeWords.contains)),
       GameMode.draw: _pile(words.where((w) => !notDrawable.contains(w))),
@@ -36,6 +42,9 @@ class Deck {
   final bool withChallenges;
   final Random _random;
   late final Map<GameMode, List<String>> _piles;
+
+  /// Eigene Wörter. Jedes kommt genau einmal pro Spiel.
+  late final List<String> _own;
 
   /// Schon gespielte Begriffe, der letzte steht hinten.
   final List<String> _used = [];
@@ -57,7 +66,12 @@ class Deck {
 
   WordCard draw() {
     final cardMode = mode == GameMode.mix ? GameMode.mixable[_random.nextInt(GameMode.mixable.length)] : mode;
-    final term = _next(_piles[cardMode]!);
+    // Eigene Wörter sollen auffallen: sie kommen bei jeder zweiten Karte, die
+    // dafür taugt. Tabu und Geräusche brauchen ihre eigenen Listen.
+    final open = const [GameMode.pantomime, GameMode.draw, GameMode.explain].contains(cardMode);
+    final own = open && _own.isNotEmpty && _random.nextBool();
+    final term = own ? _own.removeLast() : _next(_piles[cardMode]!);
+    if (own) _used.add(term);
     return WordCard(
       term,
       cardMode,

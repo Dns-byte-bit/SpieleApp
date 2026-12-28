@@ -36,6 +36,7 @@ class GameSettings {
     this.fields = 20,
     this.rounds = 5,
     this.categories = const {},
+    this.ownWords = const [],
     this.challenges = false,
   });
 
@@ -50,6 +51,9 @@ class GameSettings {
 
   /// Leer heißt: alle.
   final Set<String> categories;
+
+  /// Eigene Wörter der Gruppe, siehe OwnWords.
+  final List<String> ownWords;
   final bool challenges;
 
   GameSettings copyWith({
@@ -58,6 +62,7 @@ class GameSettings {
     int? fields,
     int? rounds,
     Set<String>? categories,
+    List<String>? ownWords,
     bool? challenges,
   }) => GameSettings(
     mode: mode ?? this.mode,
@@ -65,6 +70,7 @@ class GameSettings {
     fields: fields ?? this.fields,
     rounds: rounds ?? this.rounds,
     categories: categories ?? this.categories,
+    ownWords: ownWords ?? this.ownWords,
     challenges: challenges ?? this.challenges,
   );
 }
@@ -76,6 +82,7 @@ class Game {
       deck = Deck(
         mode: settings.mode,
         categories: settings.categories,
+        ownWords: settings.ownWords,
         withChallenges: settings.challenges && settings.mode.allowsChallenges,
         random: random,
       );

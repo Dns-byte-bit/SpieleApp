@@ -81,7 +81,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (field == _lastField) return;
     _lastField = field;
     VibrationHelper.selectionClick();
-    SoundHelper.playTick();
+    SoundHelper.playHop(field);
+    if (field == _to && _to == _goal) SoundHelper.play(Sfx.goal);
   }
 
   void _follow() {

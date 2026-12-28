@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -7,6 +9,7 @@ import 'services/settings_service.dart';
 import 'services/statistics_service.dart';
 import 'ui/figure.dart';
 import 'ui/theme.dart';
+import 'utils/sound_helper.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +25,7 @@ Future<void> main() async {
   }
 
   runApp(const PantoApp());
+  unawaited(SoundHelper.warmUp());
 }
 
 class PantoApp extends StatelessWidget {

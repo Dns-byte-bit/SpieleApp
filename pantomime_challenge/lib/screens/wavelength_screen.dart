@@ -8,6 +8,7 @@ import '../game/game_mode.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../utils/sound_helper.dart';
 import '../utils/vibration_helper.dart';
 import 'map_screen.dart';
 
@@ -59,6 +60,14 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
 
   void _reveal() {
     VibrationHelper.mediumImpact();
+    final points = wavelengthPoints(_guess, _target);
+    SoundHelper.play(
+      points >= 9
+          ? Sfx.goal
+          : points > 0
+          ? Sfx.right
+          : Sfx.foul,
+    );
     setState(() => _step = _Step.reveal);
   }
 

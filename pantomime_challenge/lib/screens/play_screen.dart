@@ -81,7 +81,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     if (s == _lastSecond) return;
     _lastSecond = s;
     if (_phase == _Phase.turn && s > 0 && s <= 5) {
-      SoundHelper.playTick(fast: true);
+      SoundHelper.play(Sfx.tick);
       VibrationHelper.selectionClick();
     }
   }
@@ -99,7 +99,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     _lastSecond = -1;
     setState(() => _phase = _Phase.turn);
     _clock.forward(from: 0);
-    SoundHelper.playTick();
+    SoundHelper.play(Sfx.start);
     _show('Los!', 'start', 700);
   }
 
@@ -108,11 +108,14 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     switch (mark) {
       case Mark.right:
         VibrationHelper.mediumImpact();
+        SoundHelper.play(Sfx.right);
         _show('+1', 'right', 650);
       case Mark.foul:
         VibrationHelper.heavyImpact();
+        SoundHelper.play(Sfx.foul);
         _show('−1', 'taboo', 650);
       case Mark.skipped:
+        SoundHelper.play(Sfx.skip);
         setState(() {});
     }
   }
@@ -120,7 +123,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   void _timeUp() {
     if (_phase != _Phase.turn) return;
     game.endTurn();
-    SoundHelper.playAlarm();
+    SoundHelper.play(Sfx.timeup);
     VibrationHelper.heavyImpact();
     setState(() => _phase = _Phase.review);
     _show('Zeit!', 'timeup', 900);

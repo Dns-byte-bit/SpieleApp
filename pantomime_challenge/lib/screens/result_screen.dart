@@ -7,6 +7,7 @@ import '../services/game_recorder.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../utils/sound_helper.dart';
 import '../utils/vibration_helper.dart';
 import 'play_screen.dart';
 import 'wavelength_screen.dart';
@@ -31,6 +32,7 @@ class _ResultScreenState extends State<ResultScreen> {
     super.initState();
     recordGame(game).catchError((Object e) => debugPrint('Statistik nicht gespeichert: $e'));
     VibrationHelper.heavyImpact();
+    SoundHelper.play(Sfx.win);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !MediaQuery.disableAnimationsOf(context)) _confetti.play();
     });

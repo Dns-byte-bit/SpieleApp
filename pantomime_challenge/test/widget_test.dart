@@ -8,11 +8,13 @@ import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
 import 'package:pantomime_challenge/screens/map_screen.dart';
 import 'package:pantomime_challenge/screens/play_screen.dart';
+import 'package:pantomime_challenge/screens/result_screen.dart';
 import 'package:pantomime_challenge/screens/wavelength_screen.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
 import 'package:pantomime_challenge/services/statistics_service.dart';
 import 'package:pantomime_challenge/ui/figure.dart';
 import 'package:pantomime_challenge/ui/widgets.dart';
+import 'package:pantomime_challenge/utils/sound_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size(820, 1180)};
@@ -174,6 +176,49 @@ void main() {
     await t.tap(button('Zur Karte'));
     await settle(t);
     expect(g.teams.first.score, 10);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('jeder Ton ist da und kommt an der richtigen Stelle', (t) async {
+    for (final s in Sfx.values) {
+      expect((await rootBundle.load('assets/${SoundHelper.asset(s)}')).lengthInBytes, greaterThan(1000));
+    }
+    final heard = <Sfx>[];
+    SoundHelper.onPlay = heard.add;
+    addTearDown(() => SoundHelper.onPlay = null);
+    final g = game(GameMode.pantomime, fields: 12);
+    await show(t, PlayScreen(game: g));
+    await t.tap(button('Bereit'));
+    await settle(t);
+    await t.tap(button('Richtig'));
+    await settle(t);
+    await t.tap(button('Überspringen'));
+    await settle(t);
+    expect(heard, [Sfx.start, Sfx.right, Sfx.skip]);
+    heard.clear();
+    await t.pump(const Duration(seconds: 25));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(heard.where((s) => s == Sfx.tick), isNotEmpty);
+    expect(heard.last, Sfx.timeup);
+
+    heard.clear();
+    final far = game(GameMode.mix, fields: 12);
+    final team = far.team;
+    far.commitTurn(points: 12);
+    await t.pumpWidget(const SizedBox());
+    await show(t, MapScreen(game: far, moved: team));
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(heard.where((s) => s.name.startsWith('hop')).length, 12);
+    expect(heard.last, Sfx.goal);
+
+    heard.clear();
+    await t.pumpWidget(const SizedBox());
+    await show(t, ResultScreen(game: far));
+    expect(heard, [Sfx.win]);
     await t.pump(const Duration(seconds: 5));
   });
 

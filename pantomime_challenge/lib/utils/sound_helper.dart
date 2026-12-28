@@ -1,48 +1,70 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+
 import '../services/settings_service.dart';
 
-/// Helper für Sound-Abhandlung mit Settings-Integration
-class SoundHelper {
-  static final AudioPlayer _audioPlayer = AudioPlayer();
-  static final SettingsService _settings = SettingsService();
+/// Alle Töne. Die Dateien erzeugt tools/make_sounds.py.
+enum Sfx { start, right, foul, skip, tick, timeup, hop1, hop2, hop3, hop4, hop5, goal, win }
 
-  /// Spielt einen Sound ab (prüft Settings)
-  static Future<void> playSound(String assetPath) async {
-    if (!_settings.soundEnabled) return;
-    
+class SoundHelper {
+  static const _hops = [Sfx.hop1, Sfx.hop2, Sfx.hop3, Sfx.hop4, Sfx.hop5];
+  static final _players = <Sfx, Future<AudioPlayer>>{};
+
+  /// Für Tests: bekommt jeden Ton, auch wenn der Sound aus ist.
+  @visibleForTesting
+  static void Function(Sfx)? onPlay;
+
+  static String asset(Sfx sfx) => 'sounds/${sfx.name}.wav';
+
+  /// Lädt alle Töne vor, damit der erste nicht zu spät kommt.
+  static Future<void> warmUp() async {
     try {
-      await _audioPlayer.play(
-        AssetSource(assetPath),
-        volume: _settings.soundVolume,
+      // Musik aus anderen Apps soll auf der Party weiterlaufen.
+      await AudioPlayer.global.setAudioContext(
+        const AudioContext(
+          iOS: AudioContextIOS(options: [AVAudioSessionOptions.mixWithOthers]),
+          android: AudioContextAndroid(
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.game,
+            audioFocus: AndroidAudioFocus.none,
+          ),
+        ),
       );
     } catch (e) {
-      // Ignoriere Sound-Fehler
+      debugPrint('Tonausgabe nicht eingestellt: $e');
+    }
+    for (final sfx in Sfx.values) {
+      try {
+        await _player(sfx);
+      } catch (e) {
+        debugPrint('Ton ${sfx.name} nicht geladen: $e');
+      }
     }
   }
 
-  /// Spielt Tick-Sound ab
-  static Future<void> playTick({bool fast = false}) async {
-    if (fast) {
-      await playSound('sounds/tick_fast.mp3');
-    } else {
-      await playSound('sounds/tick.mp3');
+  static Future<AudioPlayer> _player(Sfx sfx) => _players[sfx] ??= () async {
+    final player = AudioPlayer();
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.setSource(AssetSource(asset(sfx)));
+    return player;
+  }();
+
+  static Future<void> play(Sfx sfx) async {
+    onPlay?.call(sfx);
+    final settings = SettingsService();
+    if (!settings.soundEnabled) return;
+    try {
+      final player = await _player(sfx);
+      await player.stop();
+      await player.setVolume(settings.soundVolume);
+      await player.resume();
+    } catch (e) {
+      // Ein fehlender Ton darf das Spiel nie stören.
+      _players.remove(sfx);
+      debugPrint('Ton ${sfx.name} nicht abgespielt: $e');
     }
   }
 
-  /// Spielt Alarm-Sound ab
-  static Future<void> playAlarm() async {
-    await playSound('sounds/alarm.mp3');
-  }
-
-  /// Spielt Button-Sound ab (falls vorhanden)
-  static Future<void> playButtonSound() async {
-    // Kann später erweitert werden
-    await playSound('sounds/tick.mp3');
-  }
-
-  /// Disposed den AudioPlayer (sollte am Ende der App aufgerufen werden)
-  static Future<void> dispose() async {
-    await _audioPlayer.dispose();
-  }
+  /// Hüpfer auf der Karte, von Feld zu Feld ein anderer Ton.
+  static Future<void> playHop(int field) => play(_hops[field % _hops.length]);
 }
-

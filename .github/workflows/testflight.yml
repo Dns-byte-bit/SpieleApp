@@ -1,0 +1,69 @@
+# Baut die iPhone-App auf einem Mac von GitHub und lädt sie zu TestFlight hoch.
+# Start: Stand auf den Branch "testflight" schieben. Einrichtung: TESTFLIGHT.md
+# Ohne Apple-Schlüssel wird nur gebaut, nicht hochgeladen.
+name: TestFlight
+
+on:
+  push:
+    branches: [testflight]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pantomime_challenge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Flutter holen
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Pakete laden
+        run: flutter pub get
+
+      - name: Tests
+        run: flutter test
+
+      - name: App bauen
+        # Apple verlangt bei jedem Hochladen eine höhere Nummer.
+        # Unterschrieben wird erst beim Hochladen.
+        run: |
+          xcodebuild -version
+          flutter build ios --release --no-codesign --build-number=$((GITHUB_RUN_NUMBER + 100))
+          xcodebuild archive -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Panto.xcarchive" CODE_SIGNING_ALLOWED=NO
+          /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties' "$RUNNER_TEMP/Panto.xcarchive/Info.plist"
+
+      - name: Zu TestFlight hochladen
+        env:
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPLE_KEY_P8 }}
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$KEY_P8" ]; then
+            echo "::warning::Bau in Ordnung. Nicht hochgeladen, weil der Apple-Schlüssel noch fehlt."
+            exit 0
+          fi
+          umask 077
+          KEY="$RUNNER_TEMP/apple.p8"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s\n' "$KEY_P8" > "$KEY"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Panto.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist ios/ExportOptions.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"

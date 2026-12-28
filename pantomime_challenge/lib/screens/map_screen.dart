@@ -38,6 +38,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   Game get game => widget.game;
   int get _goal => game.settings.fields;
+
+  /// Das Ziel liegt immer am Tempel. Kurze Strecken starten weiter oben,
+  /// der Weg davor wird abgeschnitten.
+  int get _start => mapPath.length - 1 - _goal;
+  double get _visible => min(1, mapPath[_start].dy + .112);
   Team get _focus => widget.moved ?? game.team;
   int get _from => min(widget.from, _goal);
   int get _to => game.field(_focus);
@@ -85,9 +90,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _scroll.jumpTo((_at(_position).dy * _mapHeight - p.viewportDimension * .52).clamp(0, p.maxScrollExtent));
   }
 
-  static Offset _at(double field) {
-    final i = field.floor().clamp(0, mapPath.length - 1), j = min(i + 1, mapPath.length - 1);
-    return Offset.lerp(mapPath[i], mapPath[j], field - i)!;
+  Offset _at(double field) {
+    final spot = _start + field;
+    final i = spot.floor().clamp(0, mapPath.length - 1), j = min(i + 1, mapPath.length - 1);
+    return Offset.lerp(mapPath[i], mapPath[j], spot - i)!;
   }
 
   void _next() {
@@ -122,17 +128,27 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: Center(
                   child: SizedBox(
                     width: width,
-                    height: _mapHeight,
-                    child: AnimatedBuilder(
-                      animation: _walk,
-                      builder: (_, map) => Stack(clipBehavior: Clip.none, children: [map!, ..._sprites(width)]),
-                      child: Image.asset(
-                        'assets/map/jungle.webp',
-                        width: width,
-                        height: _mapHeight,
-                        fit: BoxFit.fill,
-                        filterQuality: FilterQuality.medium,
-                        excludeFromSemantics: true,
+                    height: _mapHeight * _visible,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minHeight: _mapHeight,
+                        maxHeight: _mapHeight,
+                        child: AnimatedBuilder(
+                          animation: _walk,
+                          builder: (_, map) => Stack(
+                            clipBehavior: Clip.none,
+                            children: [map!, if (_start > 0) _edge(), ..._sprites(width)],
+                          ),
+                          child: Image.asset(
+                            'assets/map/jungle.webp',
+                            width: width,
+                            height: _mapHeight,
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.medium,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -186,6 +202,23 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ),
   );
 
+  /// Hinter dem Start wird der Dschungel dicht.
+  Widget _edge() => Positioned(
+    left: 0,
+    right: 0,
+    top: _mapHeight * (mapPath[_start].dy + .006),
+    bottom: 0,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment(0, -1 + 2 * .024 / (1 - mapPath[_start].dy - .006)),
+          colors: const [Color(0x001C7A35), Color(0xFF1C7A35)],
+        ),
+      ),
+    ),
+  );
+
   Widget _shade(Alignment side, double height) => IgnorePointer(
     child: Align(
       alignment: side,
@@ -201,7 +234,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Ziel und Figuren, von hinten nach vorn.
   List<Widget> _sprites(double width) {
     final spots = <(double, Offset, Widget)>[];
-    final goal = mapPath[_goal];
+    final goal = mapPath.last;
     spots.add((goal.dy - .002, goal, _image('goal', null, width)));
 
     final byField = <int, List<Team>>{};
@@ -214,7 +247,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     byField.forEach((field, teams) {
       for (var i = 0; i < teams.length; i++) {
         // Teams auf demselben Feld stehen nebeneinander.
-        final at = mapPath[field] + Offset((i - (teams.length - 1) / 2) * .062, i.isOdd ? .0035 : 0);
+        final at = mapPath[_start + field] + Offset((i - (teams.length - 1) / 2) * .062, i.isOdd ? .0035 : 0);
         spots.add((at.dy, at, _pawn(teams[i], width)));
       }
     });

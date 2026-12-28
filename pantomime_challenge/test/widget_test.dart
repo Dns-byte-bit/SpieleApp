@@ -6,6 +6,7 @@ import 'package:pantomime_challenge/data/words.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
+import 'package:pantomime_challenge/screens/map_screen.dart';
 import 'package:pantomime_challenge/screens/play_screen.dart';
 import 'package:pantomime_challenge/screens/wavelength_screen.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
@@ -174,6 +175,26 @@ void main() {
     await settle(t);
     expect(g.teams.first.score, 10);
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('alles in einem Zug: die Figur läuft bis zum Tempel', (t) async {
+    Rect image(String name) =>
+        t.getRect(find.byWidgetPredicate((w) => w is Image && '${w.image}'.contains('assets/map/$name.webp')));
+    for (final fields in [12, 20, 30]) {
+      final g = game(GameMode.mix, fields: fields);
+      final team = g.team;
+      g.commitTurn(points: fields + 3);
+      await show(t, MapScreen(key: UniqueKey(), game: g, moved: team));
+      expect(image('pawn_rot').top, greaterThan(image('goal').bottom), reason: '$fields: startet weit vor dem Ziel');
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 5));
+      await settle(t);
+      expect(find.textContaining('Im Ziel!'), findsOneWidget);
+      expect((image('pawn_rot').center - image('goal').center).distance, lessThan(2), reason: '$fields');
+      final map = image('jungle');
+      expect((image('goal').center.dy - map.top) / map.height, lessThan(.25), reason: '$fields: Ziel liegt am Tempel');
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   test('Figuren werden am Dateinamen erkannt', () {

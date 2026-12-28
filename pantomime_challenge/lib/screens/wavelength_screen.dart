@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/scales.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
+import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/vibration_helper.dart';
@@ -96,107 +97,113 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: GameMode.wavelength.color,
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        RoundIcon(Icons.pause_rounded, label: 'Pause', onPressed: _leave),
-                        Expanded(
-                          child: Text(
-                            'Runde ${game.round} von ${game.settings.rounds}',
-                            textAlign: TextAlign.center,
-                            style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+        body: Stage(
+          color: GameMode.wavelength.color,
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          RoundIcon(Icons.pause_rounded, label: 'Pause', color: PantoColors.ink, onPressed: _leave),
+                          Expanded(
+                            child: Text(
+                              'Runde ${game.round} von ${game.settings.rounds}',
+                              textAlign: TextAlign.center,
+                              style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: PantoColors.ink),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 48),
-                      ],
-                    ),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: box.maxHeight),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  height: 96,
-                                  width: double.infinity,
-                                  child: Center(child: BigWord(title, max: 52, color: Colors.white)),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  hint,
-                                  textAlign: TextAlign.center,
-                                  style: pantoText(fontSize: 18, color: Colors.white),
-                                ),
-                                const SizedBox(height: 24),
-                                _Dial(
-                                  value: _step == _Step.think ? _target : _guess,
-                                  target: _step == _Step.reveal ? _target : null,
-                                  onChanged: _step == _Step.reveal
-                                      ? null
-                                      : (v) => setState(() => _step == _Step.think ? _target = v : _guess = v),
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(child: _pole(_scale.$1, TextAlign.left)),
-                                    const SizedBox(width: 16),
-                                    Expanded(child: _pole(_scale.$2, TextAlign.right)),
-                                  ],
-                                ),
-                                if (_step == _Step.think) ...[
-                                  const SizedBox(height: 22),
-                                  TextField(
-                                    controller: _word,
-                                    maxLength: 30,
-                                    textCapitalization: TextCapitalization.sentences,
-                                    onChanged: (_) => setState(() {}),
-                                    style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
-                                    decoration: InputDecoration(
-                                      hintText: 'Dein Begriff',
-                                      hintStyle: pantoText(fontSize: 20, color: PantoColors.muted),
-                                      counterText: '',
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                        borderSide: BorderSide.none,
+                          const SizedBox(width: 48),
+                        ],
+                      ),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: box.maxHeight),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    height: 96,
+                                    width: double.infinity,
+                                    child: Center(child: BigWord(title, max: 52, color: PantoColors.ink)),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    hint,
+                                    textAlign: TextAlign.center,
+                                    style: pantoText(fontSize: 18, color: PantoColors.ink),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  _Dial(
+                                    value: _step == _Step.think ? _target : _guess,
+                                    target: _step == _Step.reveal ? _target : null,
+                                    onChanged: _step == _Step.reveal
+                                        ? null
+                                        : (v) => setState(() => _step == _Step.think ? _target = v : _guess = v),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: _pole(_scale.$1, TextAlign.left)),
+                                      const SizedBox(width: 16),
+                                      Expanded(child: _pole(_scale.$2, TextAlign.right)),
+                                    ],
+                                  ),
+                                  if (_step == _Step.think) ...[
+                                    const SizedBox(height: 22),
+                                    TextField(
+                                      controller: _word,
+                                      maxLength: 30,
+                                      textCapitalization: TextCapitalization.sentences,
+                                      onChanged: (_) => setState(() {}),
+                                      style: pantoText(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        color: PantoColors.ink,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: 'Dein Begriff',
+                                        hintStyle: pantoText(fontSize: 20, color: PantoColors.muted),
+                                        counterText: '',
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(20),
+                                          borderSide: BorderSide.none,
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    switch (_step) {
-                      _Step.think => ChunkyButton(
-                        label: 'Verdecken',
-                        height: 72,
-                        onPressed: _word.text.trim().isEmpty ? null : _handOver,
-                      ),
-                      _Step.guess => ChunkyButton(label: 'Auflösen', height: 72, onPressed: _reveal),
-                      _Step.reveal => ChunkyButton(
-                        label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}',
-                        height: 72,
-                        onPressed: _next,
-                      ),
-                    },
-                  ],
+                      const SizedBox(height: 12),
+                      switch (_step) {
+                        _Step.think => PillButton(
+                          label: 'Verdecken',
+                          height: 72,
+                          onPressed: _word.text.trim().isEmpty ? null : _handOver,
+                        ),
+                        _Step.guess => PillButton(label: 'Auflösen', height: 72, onPressed: _reveal),
+                        _Step.reveal => PillButton(
+                          label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}',
+                          height: 72,
+                          onPressed: _next,
+                        ),
+                      },
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -209,7 +216,7 @@ class _WavelengthScreenState extends State<WavelengthScreen> {
   Widget _pole(String text, TextAlign align) => Text(
     text,
     textAlign: align,
-    style: pantoText(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
+    style: pantoText(fontSize: 22, fontWeight: FontWeight.w700, color: PantoColors.ink),
   );
 }
 
@@ -275,12 +282,12 @@ class _DialPainter extends CustomPainter {
     final c = Offset(size.width / 2, size.height - hub);
     final r = size.width / 2;
     final face = Rect.fromCircle(center: c, radius: r);
-    canvas.drawArc(face.shift(const Offset(0, 8)), pi, pi, true, Paint()..color = const Color(0xFF3A14A8));
+    canvas.drawArc(face.shift(const Offset(0, 8)), pi, pi, true, Paint()..color = const Color(0x33000000));
     canvas.drawArc(face, pi, pi, true, Paint()..color = Colors.white);
     final t = target;
     if (t != null) {
       // innen 10 Punkte, außen mindestens 8
-      for (final (half, color) in [(.25, const Color(0xFFFFE389)), (.05, PantoColors.yellow)]) {
+      for (final (half, color) in [(.25, const Color(0xFFFFC3AC)), (.05, PantoColors.orange)]) {
         final from = max(0.0, t - half * reveal), to = min(1.0, t + half * reveal);
         canvas.drawArc(face.deflate(10), pi + pi * from, pi * (to - from), true, Paint()..color = color);
       }
@@ -291,7 +298,7 @@ class _DialPainter extends CustomPainter {
         c + d * (r - 12),
         c + d * (r - (i == 5 ? 34 : 24)),
         Paint()
-          ..color = const Color(0xFFC3BAE6)
+          ..color = const Color(0xFFD9D0CB)
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round,
       );
@@ -307,10 +314,10 @@ class _DialPainter extends CustomPainter {
         ..lineTo((c - side * 11).dx, (c - side * 11).dy)
         ..close(),
       Paint()
-        ..color = PantoColors.coral
+        ..color = PantoColors.ink
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(tip, 3, Paint()..color = PantoColors.coral);
+    canvas.drawCircle(tip, 3, Paint()..color = PantoColors.ink);
     canvas.drawCircle(c, 22, Paint()..color = PantoColors.ink);
     canvas.drawCircle(c, 8, Paint()..color = Colors.white);
   }

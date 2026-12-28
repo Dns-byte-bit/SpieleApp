@@ -37,17 +37,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PantoColors.cobalt,
+      backgroundColor: PantoColors.backstage,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'Statistiken',
-          style: pantoText(
-            fontSize: 24.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: pantoText(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
@@ -63,58 +59,45 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             if (_highScores.isNotEmpty) ...[
               Text(
                 'Bestwerte',
-                style: pantoText(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
               ),
               SizedBox(height: 10.h),
-              ..._highScores.map((score) => Container(
-                margin: EdgeInsets.only(bottom: 10.h),
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _modeName(score['gameMode'] as String?),
-                          style: pantoText(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+              ..._highScores.map(
+                (score) => Container(
+                  margin: EdgeInsets.only(bottom: 10.h),
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _modeName(score['gameMode'] as String?),
+                            style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
-                        ),
-                        Text(
-                          '${score['score']} Punkte',
-                          style: pantoText(
-                            fontSize: 14.sp,
-                            color: Colors.white70,
+                          Text(
+                            '${score['score']} Punkte',
+                            style: pantoText(fontSize: 14.sp, color: Colors.white70),
                           ),
-                        ),
-                      ],
-                    ),
-                    Icon(Icons.emoji_events, color: Colors.amber, size: 32.sp),
-                  ],
+                        ],
+                      ),
+                      Icon(Icons.emoji_events, color: Colors.amber, size: 32.sp),
+                    ],
+                  ),
                 ),
-              )),
+              ),
               SizedBox(height: 30.h),
             ],
 
             // Allgemeine Statistiken
             Text(
               'Allgemeine Statistiken',
-              style: pantoText(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
+              style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
             ),
             SizedBox(height: 10.h),
             Container(
@@ -139,21 +122,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             // Achievements
             Text(
               'Erfolge',
-              style: pantoText(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
+              style: pantoText(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
             ),
             SizedBox(height: 10.h),
-            ..._getAllAchievements().map((achievement) => AchievementBadge(
-              id: achievement['id'],
-              title: achievement['title'],
-              description: achievement['description'],
-              icon: achievement['icon'],
-              color: achievement['color'],
-              unlocked: _achievements.contains(achievement['id']),
-            )),
+            ..._getAllAchievements().map(
+              (achievement) => AchievementBadge(
+                id: achievement['id'],
+                title: achievement['title'],
+                description: achievement['description'],
+                icon: achievement['icon'],
+                color: achievement['color'],
+                unlocked: _achievements.contains(achievement['id']),
+              ),
+            ),
           ],
         ),
       ),
@@ -177,18 +158,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       children: [
         Text(
           label,
-          style: pantoText(
-            fontSize: 16.sp,
-            color: Colors.white,
-          ),
+          style: pantoText(fontSize: 16.sp, color: Colors.white),
         ),
         Text(
           value,
-          style: pantoText(
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
-            color: PantoColors.yellow,
-          ),
+          style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold, color: PantoColors.yellow),
         ),
       ],
     );
@@ -255,4 +229,3 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     ];
   }
 }
-

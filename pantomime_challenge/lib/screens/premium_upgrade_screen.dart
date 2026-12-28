@@ -23,15 +23,12 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
         return ValueListenableBuilder<bool>(
           valueListenable: _premiumService.trendPackActiveNotifier,
           builder: (context, hasTrendPack, __) {
-            final lifetimePrice =
-                _premiumService.getPrice(PremiumProductType.premiumLifetime);
-            final monthlyPrice =
-                _premiumService.getPrice(PremiumProductType.premiumMonthly);
-            final trendPrice =
-                _premiumService.getPrice(PremiumProductType.trendPack);
+            final lifetimePrice = _premiumService.getPrice(PremiumProductType.premiumLifetime);
+            final monthlyPrice = _premiumService.getPrice(PremiumProductType.premiumMonthly);
+            final trendPrice = _premiumService.getPrice(PremiumProductType.trendPack);
 
             return Scaffold(
-              backgroundColor: PantoColors.cobalt,
+              backgroundColor: PantoColors.backstage,
               body: SafeArea(
                 child: Padding(
                   padding: EdgeInsets.all(20.w),
@@ -45,11 +42,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                           ),
                           Text(
                             'Premium Upgrade',
-                            style: pantoText(
-                              fontSize: 24.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                            style: pantoText(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
                         ],
                       ),
@@ -65,29 +58,18 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                           ),
                           borderRadius: BorderRadius.circular(55.r),
                         ),
-                        child: Icon(
-                          Icons.stars_rounded,
-                          size: 56.sp,
-                          color: Colors.white,
-                        ),
+                        child: Icon(Icons.stars_rounded, size: 56.sp, color: Colors.white),
                       ),
                       SizedBox(height: 20.h),
                       Text(
                         'Premium & Trend-Packs freischalten',
-                        style: pantoText(
-                          fontSize: 26.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        style: pantoText(fontSize: 26.sp, fontWeight: FontWeight.bold, color: Colors.white),
                         textAlign: TextAlign.center,
                       ),
                       SizedBox(height: 8.h),
                       Text(
                         'Wähle dein Upgrade – Lifetime, Monatsabo oder Trend-Pack',
-                        style: pantoText(
-                          fontSize: 15.sp,
-                          color: Colors.white70,
-                        ),
+                        style: pantoText(fontSize: 15.sp, color: Colors.white70),
                         textAlign: TextAlign.center,
                       ),
                       SizedBox(height: 24.h),
@@ -97,8 +79,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                             _buildFeatureItem(
                               icon: Icons.people,
                               title: 'Premium-Kategorien',
-                              description:
-                                  'Promis, Filme & Serien, Abstrakt, Länder & Städte',
+                              description: 'Promis, Filme & Serien, Abstrakt, Länder & Städte',
                             ),
                             _buildFeatureItem(
                               icon: Icons.star,
@@ -108,37 +89,29 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                             _buildFeatureItem(
                               icon: Icons.flash_on,
                               title: 'Trend-Pack',
-                              description:
-                                  'Wöchentliche TikTok-Memes & Challenges inklusive',
+                              description: 'Wöchentliche TikTok-Memes & Challenges inklusive',
                             ),
                             _buildFeatureItem(
                               icon: Icons.support_agent,
                               title: 'Priority Support',
-                              description:
-                                  'Für Creator, Hosts und Event-Organisatoren',
+                              description: 'Für Creator, Hosts und Event-Organisatoren',
                             ),
                             SizedBox(height: 16.h),
                             // Lifetime Premium - Prominent hervorgehoben
                             _buildPricingOption(
                               title: 'Lifetime Premium',
-                              subtitle:
-                                  'Einmal zahlen, dauerhaft alle Premium-Inhalte',
+                              subtitle: 'Einmal zahlen, dauerhaft alle Premium-Inhalte',
                               price: lifetimePrice,
                               highlight: 'Beliebt',
                               isDisabled: isPremium,
-                              loading:
-                                  _isLoading(PremiumProductType.premiumLifetime),
-                              onPressed: () =>
-                                  _purchase(PremiumProductType.premiumLifetime),
+                              loading: _isLoading(PremiumProductType.premiumLifetime),
+                              onPressed: () => _purchase(PremiumProductType.premiumLifetime),
                               isLarge: true, // Größer und prominenter
                             ),
                             SizedBox(height: 12.h),
                             Text(
                               'Oder andere Optionen:',
-                              style: pantoText(
-                                fontSize: 13.sp,
-                                color: Colors.white70,
-                              ),
+                              style: pantoText(fontSize: 13.sp, color: Colors.white70),
                               textAlign: TextAlign.center,
                             ),
                             SizedBox(height: 12.h),
@@ -147,10 +120,8 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                               subtitle: 'Perfekt zum Testen',
                               price: '$monthlyPrice / Monat',
                               isDisabled: isPremium,
-                              loading:
-                                  _isLoading(PremiumProductType.premiumMonthly),
-                              onPressed: () =>
-                                  _purchase(PremiumProductType.premiumMonthly),
+                              loading: _isLoading(PremiumProductType.premiumMonthly),
+                              onPressed: () => _purchase(PremiumProductType.premiumMonthly),
                               isSmall: true, // Kompakter
                             ),
                             SizedBox(height: 10.h),
@@ -162,8 +133,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                               price: trendPrice,
                               highlight: hasTrendPack ? 'Aktiv' : 'Neu',
                               loading: _isLoading(PremiumProductType.trendPack),
-                              onPressed: () =>
-                                  _purchase(PremiumProductType.trendPack),
+                              onPressed: () => _purchase(PremiumProductType.trendPack),
                               isSmall: true, // Kompakter
                             ),
                           ],
@@ -174,10 +144,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                         onPressed: _restorePurchases,
                         child: Text(
                           'Käufe wiederherstellen',
-                          style: pantoText(
-                            fontSize: 14.sp,
-                            color: Colors.white70,
-                          ),
+                          style: pantoText(fontSize: 14.sp, color: Colors.white70),
                         ),
                       ),
                     ],
@@ -191,11 +158,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
     );
   }
 
-  Widget _buildFeatureItem({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
+  Widget _buildFeatureItem({required IconData icon, required String title, required String description}) {
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
       padding: EdgeInsets.all(14.w),
@@ -209,15 +172,8 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
           Container(
             width: 42.w,
             height: 42.w,
-            decoration: BoxDecoration(
-              color: PantoColors.yellow,
-              borderRadius: BorderRadius.circular(21.r),
-            ),
-            child: Icon(
-              icon,
-              color: PantoColors.ink,
-              size: 22.sp,
-            ),
+            decoration: BoxDecoration(color: PantoColors.yellow, borderRadius: BorderRadius.circular(21.r)),
+            child: Icon(icon, color: PantoColors.ink, size: 22.sp),
           ),
           SizedBox(width: 14.w),
           Expanded(
@@ -226,18 +182,11 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
               children: [
                 Text(
                   title,
-                  style: pantoText(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 Text(
                   description,
-                  style: pantoText(
-                    fontSize: 14.sp,
-                    color: Colors.white70,
-                  ),
+                  style: pantoText(fontSize: 14.sp, color: Colors.white70),
                 ),
               ],
             ),
@@ -259,10 +208,22 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
     bool isSmall = false,
   }) {
     final inactive = isDisabled || loading;
-    final padding = isSmall ? 16.w : isLarge ? 24.w : 20.w;
-    final fontSize = isLarge ? 20.sp : isSmall ? 16.sp : 18.sp;
-    final priceSize = isLarge ? 32.sp : isSmall ? 24.sp : 28.sp;
-    
+    final padding = isSmall
+        ? 16.w
+        : isLarge
+        ? 24.w
+        : 20.w;
+    final fontSize = isLarge
+        ? 20.sp
+        : isSmall
+        ? 16.sp
+        : 18.sp;
+    final priceSize = isLarge
+        ? 32.sp
+        : isSmall
+        ? 24.sp
+        : 28.sp;
+
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: inactive ? 0.6 : 1.0,
@@ -275,24 +236,14 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
-              : const LinearGradient(
-                  colors: [Color(0xFF3A55F5), Color(0xFF3A55F5)],
-                ),
+              : const LinearGradient(colors: [PantoColors.backstageCard, PantoColors.backstageCard]),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
-            color: isLarge
-                ? Colors.white.withValues(alpha: 0.3)
-                : Colors.white.withValues(alpha: 0.2),
+            color: isLarge ? Colors.white.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.2),
             width: isLarge ? 2 : 1,
           ),
           boxShadow: isLarge
-              ? [
-                  BoxShadow(
-                    color: PantoColors.yellow.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                  ),
-                ]
+              ? [BoxShadow(color: PantoColors.yellow.withValues(alpha: 0.3), blurRadius: 12, spreadRadius: 2)]
               : null,
         ),
         child: Column(
@@ -312,8 +263,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                 ),
                 if (highlight != null)
                   Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                     decoration: BoxDecoration(
                       color: isLarge ? PantoColors.ink : PantoColors.yellow,
                       borderRadius: BorderRadius.circular(12.r),
@@ -332,10 +282,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
             SizedBox(height: 8.h),
             Text(
               subtitle,
-              style: pantoText(
-                fontSize: 13.sp,
-                color: Colors.white70,
-              ),
+              style: pantoText(fontSize: 13.sp, color: Colors.white70),
             ),
             SizedBox(height: 16.h),
             Text(
@@ -355,25 +302,17 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isLarge ? PantoColors.ink : PantoColors.yellow,
                   foregroundColor: isLarge ? Colors.white : PantoColors.ink,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24.r),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
                 ),
                 child: loading
                     ? const SizedBox(
                         width: 24,
                         height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: PantoColors.ink,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: PantoColors.ink),
                       )
                     : Text(
                         isDisabled ? 'Bereits aktiv' : 'Jetzt freischalten',
-                        style: pantoText(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: pantoText(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
               ),
             ),
@@ -383,8 +322,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
     );
   }
 
-  bool _isLoading(PremiumProductType type) =>
-      _loadingProducts.contains(type);
+  bool _isLoading(PremiumProductType type) => _loadingProducts.contains(type);
 
   void _setLoading(PremiumProductType type, bool value) {
     setState(() {
@@ -415,9 +353,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            success ? _successMessage(type) : _failureMessage(type),
-          ),
+          content: Text(success ? _successMessage(type) : _failureMessage(type)),
           backgroundColor: success ? Colors.green : Colors.red,
         ),
       );
@@ -430,12 +366,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Fehler: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red));
     } finally {
       _setLoading(type, false);
     }
@@ -449,22 +380,15 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            restored
-                ? 'Käufe wiederhergestellt!'
-                : 'Keine aktiven Käufe gefunden.',
-          ),
+          content: Text(restored ? 'Käufe wiederhergestellt!' : 'Keine aktiven Käufe gefunden.'),
           backgroundColor: restored ? Colors.green : Colors.orange,
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Fehler beim Wiederherstellen: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Fehler beim Wiederherstellen: $e'), backgroundColor: Colors.red));
     } finally {
       _setLoading(PremiumProductType.premiumLifetime, false);
     }

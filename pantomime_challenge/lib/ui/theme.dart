@@ -1,47 +1,58 @@
 import 'package:flutter/material.dart';
 
-/// Farben: Kobalt ist die Bühne, Gelb gehört allein der Hauptaktion.
+/// Farben. Jeder Modus bringt seine eigene Farbwelt mit, siehe GameMode.
 abstract final class PantoColors {
-  static const cobalt = Color(0xFF2340F0);
-  static const cobaltDeep = Color(0xFF1428A8);
-  static const coral = Color(0xFFFF6B4A);
-  static const yellow = Color(0xFFFFCF24);
-  static const yellowDeep = Color(0xFFD99A00);
-  static const ink = Color(0xFF1B1036);
-  static const muted = Color(0xFF6B6385);
-  static const paper = Color(0xFFFFFFFF);
-  static const mist = Color(0xFFF0EEF8);
-  static const red = Color(0xFFE0203C);
+  /// Start und Ergebnis.
+  static const orange = Color(0xFFFF5420);
 
-  static const teams = [coral, cobalt, Color(0xFF17A57A), Color(0xFF9A55FF)];
+  /// Einstellungen und andere ruhige Seiten mit viel kleiner Schrift.
+  static const backstage = Color(0xFFA82C08);
+  static const backstageCard = Color(0xFFC4401A);
+  static const yellow = Color(0xFFFFCF24);
+  static const ink = Color(0xFF26120A);
+  static const muted = Color(0xFF75635B);
+  static const paper = Color(0xFFFFFFFF);
+  static const mist = Color(0xFFF5F0ED);
+  static const red = Color(0xFFD0143A);
+
+  static const teams = [Color(0xFFFF5420), Color(0xFF2F62FF), Color(0xFF12A566), Color(0xFF9A4DFF)];
 }
 
-/// Schrift der App. Gabarito liegt in der App und lädt nichts nach.
+/// Schrift der App: Figtree, ab w900 die dicke Titan One. Beide liegen in
+/// der App und laden nichts nach.
 TextStyle pantoText({
   double fontSize = 17,
   FontWeight fontWeight = FontWeight.w500,
   Color? color,
-  double height = 1.25,
+  double? height,
   double? letterSpacing,
-}) => TextStyle(
-  fontFamily: 'Gabarito',
-  fontSize: fontSize,
-  fontWeight: fontWeight,
-  color: color,
-  height: height,
-  letterSpacing: letterSpacing,
-);
+}) {
+  final display = fontWeight == FontWeight.w900;
+  return TextStyle(
+    fontFamily: display ? 'TitanOne' : 'Figtree',
+    fontSize: fontSize,
+    fontWeight: display ? FontWeight.w400 : fontWeight,
+    color: color,
+    height: height ?? (display ? 1.05 : 1.3),
+    letterSpacing: letterSpacing,
+  );
+}
 
 ThemeData pantoTheme() => ThemeData(
   useMaterial3: true,
-  fontFamily: 'Gabarito',
-  scaffoldBackgroundColor: PantoColors.cobalt,
+  fontFamily: 'Figtree',
+  scaffoldBackgroundColor: PantoColors.orange,
   colorScheme: ColorScheme.fromSeed(
-    seedColor: PantoColors.cobalt,
-    primary: PantoColors.cobalt,
-    secondary: PantoColors.yellow,
+    seedColor: PantoColors.orange,
+    primary: PantoColors.ink,
+    secondary: PantoColors.orange,
     surface: PantoColors.paper,
     onSurface: PantoColors.ink,
+  ),
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: PantoColors.ink,
+    selectionColor: PantoColors.orange.withValues(alpha: .3),
+    selectionHandleColor: PantoColors.orange,
   ),
   splashFactory: NoSplash.splashFactory,
 );

@@ -4,23 +4,19 @@ import '../ui/theme.dart';
 
 class TutorialScreen extends StatelessWidget {
   final String gameMode;
-  
+
   const TutorialScreen({Key? key, required this.gameMode}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PantoColors.cobalt,
+      backgroundColor: PantoColors.backstage,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'So geht’s',
-          style: pantoText(
-            fontSize: 24.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: pantoText(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
@@ -43,7 +39,8 @@ class TutorialScreen extends StatelessWidget {
               context,
               icon: Icons.people,
               title: 'Teams bilden',
-              description: 'Zwei Teams stehen bereit. Tippt auf einen Namen, um ihn zu ändern, oder auf „Team“ für ein weiteres.',
+              description:
+                  'Zwei Teams stehen bereit. Tippt auf einen Namen, um ihn zu ändern, oder auf „Team“ für ein weiteres.',
             ),
             SizedBox(height: 20.h),
             _buildTutorialStep(
@@ -83,10 +80,7 @@ class TutorialScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: PantoColors.yellow.withValues(alpha: 0.3),
-          width: 2,
-        ),
+        border: Border.all(color: PantoColors.yellow.withValues(alpha: 0.3), width: 2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,15 +88,8 @@ class TutorialScreen extends StatelessWidget {
           Container(
             width: 50.w,
             height: 50.w,
-            decoration: BoxDecoration(
-              color: PantoColors.yellow.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: PantoColors.yellow,
-              size: 24.sp,
-            ),
+            decoration: BoxDecoration(color: PantoColors.yellow.withValues(alpha: 0.2), shape: BoxShape.circle),
+            child: Icon(icon, color: PantoColors.yellow, size: 24.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(
@@ -111,19 +98,12 @@ class TutorialScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: pantoText(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style: pantoText(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 SizedBox(height: 8.h),
                 Text(
                   description,
-                  style: pantoText(
-                    fontSize: 14.sp,
-                    color: Colors.white70,
-                  ),
+                  style: pantoText(fontSize: 14.sp, color: Colors.white70),
                 ),
               ],
             ),
@@ -133,4 +113,3 @@ class TutorialScreen extends StatelessWidget {
     );
   }
 }
-

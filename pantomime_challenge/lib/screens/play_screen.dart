@@ -8,6 +8,7 @@ import '../game/game.dart';
 import '../game/game_mode.dart';
 import '../ui/drawing_pad.dart';
 import '../ui/figure.dart';
+import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/sound_helper.dart';
@@ -49,8 +50,11 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
 
   Game get game => widget.game;
   GameMode get mode => game.settings.mode;
-  Color get _bg => mode.color;
-  Color get _fg => mode.dark ? Colors.white : PantoColors.ink;
+
+  /// Im Mix wechselt mit jedem Begriff die ganze Farbwelt.
+  GameMode get _world => _phase == _Phase.turn ? game.current?.mode ?? mode : mode;
+  Color get _bg => _world.color;
+  Color get _fg => _world.on;
   int get _secondsLeft => (game.settings.seconds * (1 - _clock.value)).ceil();
 
   @override
@@ -153,12 +157,12 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
       if (!didPop) _pause();
     },
     child: Scaffold(
-      backgroundColor: _bg,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: mode.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        value: _world.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: Stack(
           fit: StackFit.expand,
           children: [
+            Stage(color: _bg, child: const SizedBox.expand()),
             if (_phase == _Phase.turn) _drain(),
             SafeArea(
               child: Center(
@@ -196,7 +200,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
       child: FractionallySizedBox(
         heightFactor: _clock.value.clamp(0, 1),
         widthFactor: 1,
-        child: ColoredBox(color: Color.lerp(_bg, Colors.black, .22)!),
+        child: const ColoredBox(color: Color(0x33000000)),
       ),
     ),
   );
@@ -214,13 +218,13 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   Widget _ready() {
     final first = game.round == 1 && game.team == game.teams.first;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         children: [
           _header(
             center: Text(
               'Runde ${game.round} von ${game.settings.rounds}',
-              style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: _fg),
+              style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
             ),
           ),
           Expanded(
@@ -230,8 +234,8 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
                 Flexible(
                   child: LayoutBuilder(
                     builder: (_, box) {
-                      final size = box.biggest.shortestSide.clamp(0.0, 300.0);
-                      final emblem = ModeEmblem(mode, size: size);
+                      final size = box.biggest.shortestSide.clamp(0.0, 360.0);
+                      final emblem = Toy(child: Prop(mode.name, size: size));
                       return first
                           ? emblem
                           : SizedBox.square(
@@ -251,13 +255,13 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
                 Text(
                   'Eine Person nimmt das Handy.\n${mode.tagline}',
                   textAlign: TextAlign.center,
-                  style: pantoText(fontSize: 19, color: _fg),
+                  style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          ChunkyButton(label: 'Bereit', height: 76, fontSize: 30, onPressed: _begin),
+          PillButton(label: 'Bereit', height: 76, fontSize: 25, onPressed: _begin),
         ],
       ),
     );
@@ -269,11 +273,26 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     final card = game.current;
     if (card == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         children: [
-          _header(center: _timer()),
-          const SizedBox(height: 12),
+          Row(
+            children: [
+              const SizedBox(width: 2),
+              _timer(),
+              Expanded(
+                child: Text(
+                  game.team.name,
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
+                ),
+              ),
+              RoundIcon(Icons.pause_rounded, label: 'Pause', color: _fg, onPressed: _pause),
+            ],
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
@@ -311,8 +330,9 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
             children: [
               Expanded(
                 flex: 4,
-                child: ChunkyButton.quiet(
+                child: PillButton.quiet(
                   label: 'Überspringen',
+                  on: _fg,
                   height: 88,
                   onPressed: () => _mark(card, Mark.skipped),
                 ),
@@ -320,13 +340,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
               const SizedBox(width: 12),
               Expanded(
                 flex: 5,
-                child: ChunkyButton(
-                  label: 'Richtig',
-                  icon: Icons.check_rounded,
-                  height: 88,
-                  fontSize: 28,
-                  onPressed: () => _mark(card, Mark.right),
-                ),
+                child: PillButton(label: 'Richtig', height: 88, fontSize: 27, onPressed: () => _mark(card, Mark.right)),
               ),
             ],
           ),
@@ -348,11 +362,12 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
         excludeSemantics: true,
         child: Transform.scale(
           scale: beat,
+          alignment: Alignment.centerLeft,
           child: Text(
             '$s',
             textScaler: TextScaler.noScaling,
             style: pantoText(
-              fontSize: 64,
+              fontSize: 58,
               fontWeight: FontWeight.w900,
               height: 1,
               color: _fg,
@@ -368,7 +383,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   Widget _review() {
     final p = game.turnPoints;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         children: [
           _header(
@@ -382,9 +397,12 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
           const SizedBox(height: 8),
           Text(
             p == 1 ? '1 Punkt' : '$p Punkte'.replaceFirst('-', '−'),
-            style: pantoText(fontSize: 52, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: -1, color: _fg),
+            style: pantoText(fontSize: 48, fontWeight: FontWeight.w900, height: 1.1, color: _fg),
           ),
-          Text('Falsch gezählt? Tippt das Wort an.', style: pantoText(fontSize: 16, color: _fg)),
+          Text(
+            'Falsch gezählt? Tippt das Wort an.',
+            style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: _fg),
+          ),
           const SizedBox(height: 14),
           Expanded(
             child: ClipRRect(
@@ -400,7 +418,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(height: 16),
-          ChunkyButton(label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}', onPressed: _commit),
+          PillButton(label: game.isLastTurn ? 'Zum Ergebnis' : 'Weiter: ${game.nextTeam.name}', onPressed: _commit),
         ],
       ),
     );
@@ -459,76 +477,73 @@ class _CardViewState extends State<_CardView> {
   @override
   Widget build(BuildContext context) {
     final card = widget.card;
+    final fg = card.mode.on;
     if (_drawing) return const DrawingPad();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: PantoColors.paper,
-        borderRadius: BorderRadius.circular(36),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 32, offset: const Offset(0, 16))],
-      ),
-      child: Column(
-        children: [
-          if (widget.showMode)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                decoration: BoxDecoration(color: card.mode.color, borderRadius: BorderRadius.circular(16)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+    final extras = card.forbidden.isNotEmpty || card.challenge != null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Auf kleinen Displays gehört der Platz dem Begriff.
+        final roomy = box.maxHeight > (extras ? 430 : 270);
+        return Column(
+          children: [
+            if (roomy)
+              Flexible(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: LayoutBuilder(
+                    builder: (_, b) => Toy(child: Prop(card.mode.name, size: b.biggest.shortestSide.clamp(0, 320))),
+                  ),
+                ),
+              ),
+            if (widget.showMode)
+              Text(
+                card.mode.label,
+                style: pantoText(fontSize: 21, fontWeight: FontWeight.w700, color: fg),
+              ),
+            Expanded(
+              flex: 4,
+              child: Center(child: BigWord(card.term, max: 76, color: fg)),
+            ),
+            if (card.forbidden.isNotEmpty)
+              _panel(
+                Column(
                   children: [
-                    Icon(card.mode.icon, size: 22, color: card.mode.dark ? Colors.white : PantoColors.ink),
-                    const SizedBox(width: 8),
-                    Text(
-                      card.mode.label,
-                      style: pantoText(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: card.mode.dark ? Colors.white : PantoColors.ink,
+                    for (final w in card.forbidden)
+                      Text(
+                        w,
+                        style: pantoText(fontSize: 21, fontWeight: FontWeight.w700, color: fg, height: 1.36),
                       ),
-                    ),
                   ],
                 ),
               ),
-            ),
-          Expanded(child: Center(child: BigWord(card.term))),
-          if (card.forbidden.isNotEmpty)
-            for (final w in card.forbidden)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Text(
-                  w,
-                  style: pantoText(fontSize: 22, fontWeight: FontWeight.w700, color: PantoColors.red),
+            if (card.challenge != null)
+              _panel(
+                Text(
+                  card.challenge!,
+                  textAlign: TextAlign.center,
+                  style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: fg),
                 ),
               ),
-          if (card.challenge != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: PantoColors.mist, borderRadius: BorderRadius.circular(18)),
-              child: Text(
-                card.challenge!,
-                textAlign: TextAlign.center,
-                style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: PantoColors.ink),
+            if (card.mode == GameMode.draw)
+              PillButton.quiet(
+                label: 'Verdecken und zeichnen',
+                on: fg,
+                height: 60,
+                onPressed: () => setState(() => _drawing = true),
               ),
-            ),
-          if (card.mode == GameMode.draw)
-            ChunkyButton(
-              label: 'Verdecken und zeichnen',
-              icon: Icons.draw_rounded,
-              fontSize: 19,
-              height: 60,
-              color: PantoColors.cobalt,
-              edge: PantoColors.cobaltDeep,
-              textColor: Colors.white,
-              onPressed: () => setState(() => _drawing = true),
-            ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
+
+  Widget _panel(Widget child) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(28)),
+    child: child,
+  );
 }
 
 /// „Los!“, „+1“, „Zeit!“: federt auf und verschwindet.
@@ -537,6 +552,8 @@ class _FlashView extends StatelessWidget {
 
   final String text;
   final String slot;
+
+  bool get _overObject => slot == 'right' || slot == 'taboo';
 
   @override
   Widget build(BuildContext context) {
@@ -549,12 +566,22 @@ class _FlashView extends StatelessWidget {
         opacity: v.clamp(0, 1),
         child: Transform.scale(scale: .6 + .4 * v, child: child),
       ),
-      child: Center(
+      child: Align(
+        // „Richtig“ und „Verboten“ liegen über dem Objekt, damit der nächste
+        // Begriff sofort lesbar ist.
+        alignment: _overObject ? const Alignment(0, -.62) : Alignment.center,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (Figures.has(slot)) SizedBox(height: 240, child: Figure(slot)),
-            Extruded(text, fontSize: Figures.has(slot) ? 72 : 124, edge: PantoColors.ink),
+            if (Figures.has(slot) || slot == 'right' || slot == 'timeup') Prop(slot, size: _overObject ? 170 : 230),
+            if (slot != 'right')
+              Text(
+                text,
+                textScaler: TextScaler.noScaling,
+                style: pantoText(fontSize: 92, fontWeight: FontWeight.w900, color: Colors.white).copyWith(
+                  shadows: const [Shadow(color: Color(0x66000000), offset: Offset(0, 6), blurRadius: 22)],
+                ),
+              ),
           ],
         ),
       ),

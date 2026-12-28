@@ -1,52 +1,49 @@
 import 'package:flutter/material.dart';
 
 import '../game/game.dart';
-import '../game/game_mode.dart';
 import '../utils/vibration_helper.dart';
-import 'figure.dart';
 import 'theme.dart';
 
-/// Großer Knopf mit Kante, der sich beim Drücken senkt.
-class ChunkyButton extends StatefulWidget {
-  const ChunkyButton({
+/// Großer runder Knopf. Weiß ist die Hauptaktion auf farbiger Fläche.
+class PillButton extends StatefulWidget {
+  const PillButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.icon,
-    this.color = PantoColors.yellow,
-    this.edge = PantoColors.yellowDeep,
-    this.textColor = PantoColors.ink,
-    this.height = 68,
+    this.height = 72,
     this.fontSize = 24,
+    this.color = PantoColors.paper,
+    this.textColor = PantoColors.ink,
   });
 
-  /// Zurückhaltende Variante für Nebenaktionen auf farbiger Fläche.
-  const ChunkyButton.quiet({
+  /// Hauptaktion auf weißem Grund.
+  const PillButton.ink({super.key, required this.label, required this.onPressed, this.height = 64, this.fontSize = 21})
+    : color = PantoColors.ink,
+      textColor = PantoColors.paper;
+
+  /// Nebenaktion auf farbiger Fläche, in der Schriftfarbe [on] der Fläche.
+  const PillButton.quiet({
     super.key,
     required this.label,
     required this.onPressed,
-    this.icon,
-    this.height = 68,
-    this.fontSize = 20,
-  }) : color = PantoColors.paper,
-       edge = const Color(0xFFCBC5E0),
-       textColor = PantoColors.ink;
+    required Color on,
+    this.height = 72,
+    this.fontSize = 19,
+  }) : color = const Color(0x38000000),
+       textColor = on;
 
   final String label;
   final VoidCallback? onPressed;
-  final IconData? icon;
-  final Color color;
-  final Color edge;
-  final Color textColor;
   final double height;
   final double fontSize;
+  final Color color;
+  final Color textColor;
 
   @override
-  State<ChunkyButton> createState() => _ChunkyButtonState();
+  State<PillButton> createState() => _PillButtonState();
 }
 
-class _ChunkyButtonState extends State<ChunkyButton> {
-  static const _depth = 6.0;
+class _PillButtonState extends State<PillButton> {
   bool _down = false;
   bool _focused = false;
 
@@ -62,8 +59,6 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   @override
   Widget build(BuildContext context) {
     final on = widget.onPressed != null;
-    final sink = _down ? _depth - 1 : 0.0;
-    final r = BorderRadius.circular(widget.height * .36);
     return Semantics(
       button: true,
       enabled: on,
@@ -81,57 +76,37 @@ class _ChunkyButtonState extends State<ChunkyButton> {
           onTapCancel: () => _set(false),
           onTapUp: (_) => _set(false),
           onTap: on ? _press : null,
-          child: Opacity(
-            opacity: on ? 1 : .5,
-            child: SizedBox(
-              height: widget.height + _depth,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    top: _depth,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: widget.edge, borderRadius: r),
-                    ),
+          child: AnimatedScale(
+            scale: _down ? .95 : 1,
+            duration: Duration(milliseconds: _down ? 60 : 180),
+            curve: Curves.easeOutCubic,
+            child: Opacity(
+              opacity: on ? 1 : .45,
+              child: Container(
+                height: widget.height,
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: ShapeDecoration(
+                  color: widget.color,
+                  shape: StadiumBorder(
+                    side: _focused ? BorderSide(color: widget.textColor, width: 3) : BorderSide.none,
                   ),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 70),
-                    left: 0,
-                    right: 0,
-                    top: sink,
-                    height: widget.height,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: widget.color,
-                        borderRadius: r,
-                        border: _focused ? Border.all(color: PantoColors.ink, width: 3) : null,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            children: [
-                              if (widget.icon != null) ...[
-                                Icon(widget.icon, color: widget.textColor, size: widget.fontSize * 1.25),
-                                const SizedBox(width: 8),
-                              ],
-                              Text(
-                                widget.label,
-                                maxLines: 1,
-                                style: pantoText(
-                                  fontSize: widget.fontSize,
-                                  fontWeight: FontWeight.w700,
-                                  color: widget.textColor,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                ),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      style: pantoText(
+                        fontSize: widget.fontSize,
+                        fontWeight: FontWeight.w700,
+                        color: widget.textColor,
+                        height: 1.1,
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -141,7 +116,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   }
 }
 
-/// Runder Symbolknopf mit 48 Punkt Trefferfläche.
+/// Symbolknopf mit 48 Punkt Trefferfläche.
 class RoundIcon extends StatelessWidget {
   const RoundIcon(this.icon, {super.key, required this.label, required this.onPressed, this.color = Colors.white});
 
@@ -159,14 +134,18 @@ class RoundIcon extends StatelessWidget {
             onPressed!();
           },
     tooltip: label,
-    icon: Icon(icon, color: color, size: 26),
-    style: IconButton.styleFrom(minimumSize: const Size.square(48), backgroundColor: color.withValues(alpha: .14)),
+    icon: Icon(icon, size: 28),
+    style: IconButton.styleFrom(
+      minimumSize: const Size.square(48),
+      foregroundColor: color,
+      disabledForegroundColor: color.withValues(alpha: .3),
+    ),
   );
 }
 
 /// Setzt einen Begriff so groß wie möglich, ohne Wörter zu zerreißen.
 class BigWord extends StatelessWidget {
-  const BigWord(this.text, {super.key, this.max = 64, this.min = 20, this.color = PantoColors.ink});
+  const BigWord(this.text, {super.key, this.max = 64, this.min = 12, this.color = PantoColors.ink});
 
   final String text;
   final double max;
@@ -174,7 +153,7 @@ class BigWord extends StatelessWidget {
   final Color color;
 
   static TextStyle _style(double size, Color color) =>
-      pantoText(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1.04, letterSpacing: -size * .015);
+      pantoText(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1.02);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -205,7 +184,11 @@ class TeamDot extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: PantoColors.teams[team.colorIndex]),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: PantoColors.teams[team.colorIndex],
+      border: Border.all(color: Colors.white, width: 2.5),
+    ),
   );
 }
 
@@ -225,8 +208,8 @@ class ScoreList extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
-            color: highlight.contains(t) ? PantoColors.paper : Colors.white.withValues(alpha: .82),
-            borderRadius: BorderRadius.circular(18),
+            color: highlight.contains(t) ? PantoColors.paper : const Color(0x38000000),
+            borderRadius: BorderRadius.circular(30),
           ),
           child: Row(
             children: [
@@ -237,12 +220,20 @@ class ScoreList extends StatelessWidget {
                   t.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: PantoColors.ink),
+                  style: pantoText(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: highlight.contains(t) ? PantoColors.ink : Colors.white,
+                  ),
                 ),
               ),
               Text(
                 '${t.score}',
-                style: pantoText(fontSize: 26, fontWeight: FontWeight.w900, color: PantoColors.ink),
+                style: pantoText(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: highlight.contains(t) ? PantoColors.ink : Colors.white,
+                ),
               ),
             ],
           ),
@@ -267,10 +258,10 @@ class PickChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? PantoColors.cobalt : PantoColors.mist,
-        borderRadius: BorderRadius.circular(16),
+        color: selected ? PantoColors.ink : PantoColors.mist,
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           onTap: () {
             VibrationHelper.selectionClick();
             onTap();
@@ -325,7 +316,7 @@ Future<bool> confirmLeave(BuildContext context) async =>
           const SizedBox(height: 4),
           Text('Wenn ihr aufhört, ist der Punktestand weg.', style: pantoText(color: PantoColors.muted)),
           const SizedBox(height: 24),
-          ChunkyButton(label: 'Weiterspielen', onPressed: () => Navigator.pop(context, false)),
+          PillButton.ink(label: 'Weiterspielen', onPressed: () => Navigator.pop(context, false)),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -339,70 +330,3 @@ Future<bool> confirmLeave(BuildContext context) async =>
       ),
     ) ??
     false;
-
-/// Schriftzug mit derselben Kante wie die Knöpfe.
-class Extruded extends StatelessWidget {
-  const Extruded(this.text, {super.key, this.fontSize = 96, this.edge = PantoColors.cobaltDeep});
-
-  final String text;
-  final double fontSize;
-  final Color edge;
-
-  @override
-  Widget build(BuildContext context) {
-    final depth = fontSize * .085;
-    return Padding(
-      padding: EdgeInsets.only(bottom: depth),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        textScaler: TextScaler.noScaling,
-        style:
-            pantoText(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-              height: 1.05,
-              letterSpacing: -fontSize * .035,
-            ).copyWith(
-              shadows: [for (var i = depth; i >= 1; i -= 1) Shadow(color: edge, offset: Offset(0, i))],
-            ),
-      ),
-    );
-  }
-}
-
-/// Bild eines Modus: die Figur, falls vorhanden, sonst sein Symbol als Taste.
-class ModeEmblem extends StatelessWidget {
-  const ModeEmblem(this.mode, {super.key, required this.size});
-
-  final GameMode mode;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: Figure(
-      mode.name,
-      fallback: Center(
-        child: Container(
-          width: size * .74,
-          height: size * .74,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(size * .25),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .16),
-                offset: Offset(0, size * .12),
-                blurRadius: size * .12,
-              ),
-              BoxShadow(color: Color.lerp(mode.color, Colors.black, .38)!, offset: Offset(0, size * .055)),
-            ],
-          ),
-          child: Icon(mode.icon, size: size * .46, color: Color.lerp(mode.color, PantoColors.ink, mode.dark ? 0 : .45)),
-        ),
-      ),
-    ),
-  );
-}

@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import '../services/game_recorder.dart';
-import '../ui/figure.dart';
+import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/vibration_helper.dart';
-import 'home_screen.dart';
 import 'play_screen.dart';
 import 'wavelength_screen.dart';
 
@@ -60,11 +59,10 @@ class _ResultScreenState extends State<ResultScreen> {
         ? 'Unentschieden'
         : winners.map((t) => t.name).join(' und ');
     return Scaffold(
-      backgroundColor: PantoColors.cobalt,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const CustomPaint(painter: SpotlightPainter(center: Alignment(0, -.4))),
+          const Stage(color: PantoColors.orange, child: SizedBox.expand()),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -77,21 +75,27 @@ class _ResultScreenState extends State<ResultScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (Figures.has('win')) const Expanded(child: Figure('win')),
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : .5, end: 1),
-                              duration: const Duration(milliseconds: 600),
-                              curve: Curves.elasticOut,
-                              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                            Flexible(
+                              flex: 5,
+                              child: LayoutBuilder(
+                                builder: (_, box) => Toy(
+                                  entrance: Duration.zero,
+                                  child: Prop('win', size: box.biggest.shortestSide.clamp(0, 340)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Flexible(
+                              flex: 3,
                               child: SizedBox(
-                                height: 170,
+                                height: 130,
                                 width: double.infinity,
-                                child: Center(child: BigWord(title, max: 76, color: Colors.white)),
+                                child: Center(child: BigWord(title, max: 60, color: Colors.white)),
                               ),
                             ),
                             Text(
                               winners.length == 1 ? 'gewinnt!' : 'Gleich viele Punkte',
-                              style: pantoText(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white),
+                              style: pantoText(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
                             ),
                           ],
                         ),
@@ -99,13 +103,13 @@ class _ResultScreenState extends State<ResultScreen> {
                       const SizedBox(height: 16),
                       ScoreList(game.ranking, highlight: winners),
                       const SizedBox(height: 12),
-                      ChunkyButton(label: 'Nochmal', height: 72, fontSize: 28, onPressed: _again),
+                      PillButton(label: 'Nochmal', height: 76, fontSize: 25, onPressed: _again),
                       TextButton(
                         onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         child: Text(
                           'Anderes Spiel',
-                          style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                          style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white),
                         ),
                       ),
                     ],
@@ -121,7 +125,7 @@ class _ResultScreenState extends State<ResultScreen> {
               blastDirectionality: BlastDirectionality.explosive,
               numberOfParticles: 18,
               gravity: .25,
-              colors: const [PantoColors.yellow, PantoColors.coral, Colors.white, Color(0xFF4FD1A5)],
+              colors: const [PantoColors.yellow, Color(0xFFE62F7F), Colors.white, Color(0xFF2FC0EA)],
             ),
           ),
         ],

@@ -8,6 +8,8 @@ Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
 **Figuren:** Eigene Bilder kommen nach `assets/figures`, siehe [Anleitung](assets/figures/LIESMICH.md).
 
+**3D-Objekte:** Buchstaben und Gegenstände in `assets/objects` entstehen mit Blender aus `tools/render_objects.py`.
+
 **Aufbau:** `lib/game` Spiellogik, `lib/data` Begriffe und Karten, `lib/ui` Farben, Schrift und Bausteine, `lib/screens` Bildschirme.
 
 ## 🚀 Installation

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/words.dart';
@@ -6,9 +7,9 @@ import '../game/game.dart';
 import '../game/game_mode.dart';
 import '../services/premium_service.dart';
 import '../services/settings_service.dart';
+import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'home_screen.dart';
 import 'play_screen.dart';
 import 'premium_upgrade_screen.dart';
 import 'wavelength_screen.dart';
@@ -97,124 +98,102 @@ class _SetupScreenState extends State<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = _mode.dark ? Colors.white : PantoColors.ink;
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        color: _mode.color,
-        child: CustomPaint(
-          painter: const SpotlightPainter(center: Alignment(0, -.6)),
-          child: Column(
-            children: [
-              Expanded(
-                child: SafeArea(
-                  bottom: false,
+    final fg = _mode.on;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _mode.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Stage(
+          color: _mode.color,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
                   child: Stack(
                     children: [
                       PageView.builder(
                         controller: _pages,
+                        clipBehavior: Clip.none,
                         onPageChanged: (i) => setState(() => _settings = _settings.copyWith(mode: GameMode.values[i])),
                         itemCount: GameMode.values.length,
                         itemBuilder: (_, i) => _ModePage(GameMode.values[i]),
                       ),
                       Positioned(
-                        left: 12,
-                        top: 8,
-                        child: RoundIcon(
-                          Icons.arrow_back_rounded,
-                          label: 'Zurück',
-                          color: fg,
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ),
-                      Align(
-                        alignment: const Alignment(0, -.1),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              RoundIcon(
-                                Icons.chevron_left_rounded,
-                                label: 'Voriger Modus',
-                                color: fg,
-                                onPressed: _mode.index == 0 ? null : () => _goTo(_mode.index - 1),
-                              ),
-                              RoundIcon(
-                                Icons.chevron_right_rounded,
-                                label: 'Nächster Modus',
-                                color: fg,
-                                onPressed: _mode.index == GameMode.values.length - 1
-                                    ? null
-                                    : () => _goTo(_mode.index + 1),
-                              ),
-                            ],
-                          ),
+                        left: 10,
+                        right: 10,
+                        top: 4,
+                        child: Row(
+                          children: [
+                            RoundIcon(
+                              Icons.arrow_back_rounded,
+                              label: 'Zurück',
+                              color: fg,
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                            const Spacer(),
+                            RoundIcon(
+                              Icons.chevron_left_rounded,
+                              label: 'Voriger Modus',
+                              color: fg,
+                              onPressed: _mode.index == 0 ? null : () => _goTo(_mode.index - 1),
+                            ),
+                            RoundIcon(
+                              Icons.chevron_right_rounded,
+                              label: 'Nächster Modus',
+                              color: fg,
+                              onPressed: _mode.index == GameMode.values.length - 1
+                                  ? null
+                                  : () => _goTo(_mode.index + 1),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: PantoColors.paper,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Center(
-                    heightFactor: 1,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _teamGrid(),
-                            const SizedBox(height: 10),
-                            _optionsRow(),
-                            const SizedBox(height: 16),
-                            ChunkyButton(label: 'Los geht’s', height: 72, fontSize: 28, onPressed: _start),
-                          ],
-                        ),
-                      ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _teamGrid(fg),
+                        const SizedBox(height: 6),
+                        _optionsRow(fg),
+                        const SizedBox(height: 12),
+                        PillButton(label: 'Los geht’s', height: 76, fontSize: 25, onPressed: _start),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _teamGrid() {
+  Widget _teamGrid(Color fg) {
     final cells = [
-      for (final t in _teams) _teamCell(t),
+      for (final t in _teams) _teamCell(t, fg),
       if (_teams.length < 4)
         Material(
-          color: PantoColors.mist,
-          borderRadius: BorderRadius.circular(18),
+          type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            customBorder: const StadiumBorder(),
             onTap: _addTeam,
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.add_rounded, color: PantoColors.ink),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Team',
-                    style: pantoText(fontWeight: FontWeight.w700, color: PantoColors.ink),
-                  ),
-                ],
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add_rounded, color: fg),
+                const SizedBox(width: 4),
+                Text(
+                  'Team',
+                  style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: fg),
+                ),
+              ],
             ),
           ),
         ),
@@ -223,14 +202,14 @@ class _SetupScreenState extends State<SetupScreen> {
       children: [
         for (var i = 0; i < cells.length; i += 2)
           Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
             child: SizedBox(
-              height: 60,
+              height: 56,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: cells[i]),
-                  if (i + 1 < cells.length) ...[const SizedBox(width: 10), Expanded(child: cells[i + 1])],
+                  if (i + 1 < cells.length) ...[const SizedBox(width: 8), Expanded(child: cells[i + 1])],
                 ],
               ),
             ),
@@ -239,15 +218,17 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
-  Widget _teamCell(Team t) => Material(
-    color: PantoColors.teams[t.colorIndex],
-    borderRadius: BorderRadius.circular(18),
+  Widget _teamCell(Team t, Color fg) => Material(
+    color: const Color(0x29000000),
+    shape: const StadiumBorder(),
+    clipBehavior: Clip.antiAlias,
     child: InkWell(
-      borderRadius: BorderRadius.circular(18),
       onTap: () => _rename(t),
       child: Row(
         children: [
-          const SizedBox(width: 14),
+          const SizedBox(width: 13),
+          TeamDot(t, size: 16),
+          const SizedBox(width: 7),
           Expanded(
             child: Semantics(
               button: true,
@@ -256,7 +237,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 t.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: pantoText(fontWeight: FontWeight.w700, color: Colors.white, height: 1.1),
+                style: pantoText(fontSize: 17, fontWeight: FontWeight.w700, color: fg, height: 1.05),
               ),
             ),
           ),
@@ -264,35 +245,45 @@ class _SetupScreenState extends State<SetupScreen> {
             IconButton(
               tooltip: '${t.name} entfernen',
               onPressed: () => setState(() => _teams.remove(t)),
-              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+              icon: Icon(Icons.close_rounded, color: fg, size: 20),
             )
           else
-            const Padding(
-              padding: EdgeInsets.only(left: 6, right: 14),
-              child: Icon(Icons.edit_rounded, color: Colors.white, size: 18),
-            ),
+            const SizedBox(width: 6),
         ],
       ),
     ),
   );
 
-  Widget _optionsRow() => InkWell(
-    borderRadius: BorderRadius.circular(14),
-    onTap: _adjust,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        children: [
-          const Icon(Icons.tune_rounded, color: PantoColors.ink, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(_summary, maxLines: 2, style: pantoText(fontSize: 16, color: PantoColors.ink)),
+  Widget _optionsRow(Color fg) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: _adjust,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _summary,
+                  maxLines: 2,
+                  style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: fg, height: 1.15),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Ändern',
+                style: pantoText(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ).copyWith(decoration: TextDecoration.underline, decorationColor: fg, decorationThickness: 1.6),
+              ),
+            ],
           ),
-          Text(
-            'Ändern',
-            style: pantoText(fontSize: 16, fontWeight: FontWeight.w700, color: PantoColors.cobalt),
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -304,34 +295,39 @@ class _ModePage extends StatelessWidget {
   final GameMode mode;
 
   @override
-  Widget build(BuildContext context) {
-    final fg = mode.dark ? Colors.white : PantoColors.ink;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-      child: Column(
-        children: [
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(builder: (_, box) => ModeEmblem(mode, size: box.biggest.shortestSide.clamp(0, 340))),
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, box) => Center(
+                  child: Toy(child: Prop(mode.name, size: box.biggest.shortestSide.clamp(0, 380))),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            child: Text(
-              mode.label,
-              style: pantoText(fontSize: 44, fontWeight: FontWeight.w900, color: fg, height: 1, letterSpacing: -1),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                mode.label,
+                style: pantoText(fontSize: 54, fontWeight: FontWeight.w900, color: mode.on, height: 1),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            mode.tagline,
-            textAlign: TextAlign.center,
-            style: pantoText(fontSize: 18, color: fg),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              mode.tagline,
+              style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: mode.on),
+            ),
+          ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _RenameSheet extends StatefulWidget {
@@ -375,11 +371,11 @@ class _RenameSheetState extends State<_RenameSheet> {
           labelText: 'Teamname',
           filled: true,
           fillColor: PantoColors.mist,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
         ),
       ),
       const SizedBox(height: 8),
-      ChunkyButton(label: 'Fertig', onPressed: _done),
+      PillButton.ink(label: 'Fertig', onPressed: _done),
     ],
   );
 }
@@ -461,7 +457,9 @@ class _OptionsSheetState extends State<_OptionsSheet> {
           child: SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _s.challenges,
-            activeTrackColor: PantoColors.cobalt,
+            activeThumbColor: Colors.white,
+            activeTrackColor: PantoColors.ink,
+            hoverColor: Colors.transparent,
             onChanged: (v) => setState(() => _s = _s.copyWith(challenges: v)),
             title: Text(
               'Challenge-Karten',
@@ -473,7 +471,7 @@ class _OptionsSheetState extends State<_OptionsSheet> {
             ),
           ),
         ),
-      ChunkyButton(label: 'Übernehmen', onPressed: () => Navigator.pop(context, _s)),
+      PillButton.ink(label: 'Übernehmen', onPressed: () => Navigator.pop(context, _s)),
     ],
   );
 }

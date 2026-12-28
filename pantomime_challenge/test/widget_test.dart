@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const sizes = {'klein': Size(320, 568), 'normal': Size(390, 844), 'Tablet': Size(820, 1180)};
 
-Finder button(String label) => find.widgetWithText(ChunkyButton, label);
+Finder button(String label) => find.widgetWithText(PillButton, label);
 
 Game game(GameMode mode, {int rounds = 1}) => Game(
   teams: [Team('Die Lauten', 0), Team('Die Schlauen', 1)],
@@ -71,7 +71,7 @@ void main() {
       }
       await t.pump(const Duration(seconds: 31));
       await settle(t);
-      await t.tap(find.byType(ChunkyButton).last);
+      await t.tap(find.byType(PillButton).last);
       await settle(t);
     }
     expect(find.text('gewinnt!'), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
     await t.tap(button('Auflösen'));
     await settle(t);
     expect(find.text('10 Punkte'), findsOneWidget);
-    await t.tap(find.byType(ChunkyButton).last);
+    await t.tap(find.byType(PillButton).last);
     await settle(t);
     expect(g.teams.first.score, 10);
   });

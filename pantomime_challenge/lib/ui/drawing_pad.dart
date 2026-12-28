@@ -12,7 +12,7 @@ class DrawingPad extends StatefulWidget {
 }
 
 class _DrawingPadState extends State<DrawingPad> {
-  static const _colors = [PantoColors.ink, PantoColors.cobalt, PantoColors.coral, Color(0xFF17A57A)];
+  static const _colors = [PantoColors.ink, Color(0xFF2F62FF), PantoColors.orange, Color(0xFF12A566)];
   final List<(Color, List<Offset>)> _strokes = [];
   final _tick = ValueNotifier(0);
   Color _color = _colors.first;
@@ -82,7 +82,7 @@ class _DrawingPadState extends State<DrawingPad> {
               _strokes.removeLast();
               _tick.value++;
             },
-            icon: const Icon(Icons.undo_rounded, color: PantoColors.ink),
+            icon: const Icon(Icons.undo_rounded, color: Colors.white),
           ),
         ],
       ),

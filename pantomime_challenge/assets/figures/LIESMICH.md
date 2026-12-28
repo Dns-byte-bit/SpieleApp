@@ -1,6 +1,6 @@
 # Figuren einsetzen
 
-Lege deine Bilder in diesen Ordner und baue die App neu. Am Code musst du nichts ändern. Fehlt eine Datei, zeigt die App an der Stelle ihr normales Design ohne Figur.
+Lege deine Bilder in diesen Ordner und baue die App neu. Am Code musst du nichts ändern. Fehlt eine Datei, zeigt die App an der Stelle ihr 3D-Objekt aus `assets/objects` oder nur Text.
 
 **Format:** PNG oder WebP mit transparentem Hintergrund, quadratisch, etwa 1024 × 1024. Für Bewegung: animiertes WebP oder GIF. Die Füße sollten ungefähr 12 % über dem unteren Rand stehen, dort zeichnet die App den Schatten.
 

@@ -74,6 +74,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/figures/
+    - assets/objects/
     - assets/sounds/tick.mp3
     - assets/sounds/tick_fast.mp3
     - assets/sounds/alarm.mp3
@@ -92,14 +93,15 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Gabarito
+    - family: Figtree
       fonts:
-        - asset: assets/fonts/Gabarito_500Medium.ttf
+        - asset: assets/fonts/Figtree_500Medium.ttf
           weight: 500
-        - asset: assets/fonts/Gabarito_700Bold.ttf
+        - asset: assets/fonts/Figtree_700Bold.ttf
           weight: 700
-        - asset: assets/fonts/Gabarito_900Black.ttf
-          weight: 900
+    - family: TitanOne
+      fonts:
+        - asset: assets/fonts/TitanOne-Regular.ttf
   #   - family: Schyler
   #     fonts:
   #       - asset: fonts/Schyler-Regular.ttf

@@ -13,11 +13,12 @@ Freigegeben am 2026-12-28. Am selben Tag geändert: Die Figur entsteht außerhal
 
 ## Entscheidungen
 
-- Ohne Figur tragen Schriftzug, Vollflächen und tastenartige Symbole mit Kante den Look.
-- Kobaltblau ist die Grundfarbe, Gelb nur für die Hauptaktion, jeder Modus hat eine eigene Vollfläche.
+- Look B, gewählt aus drei Richtungen: Jeder Modus ist eine einfarbige Welt mit einem glänzenden 3D-Objekt. Start und Ergebnis sind orange, der Schriftzug besteht aus 3D-Buchstaben. Weiß gehört der Hauptaktion.
+- Im Mix wechselt die Farbwelt mit jedem Begriff.
+- Objekte entstehen aus `tools/render_objects.py`, eine eigene Figur mit gleichem Namen ersetzt sie.
 - Modi: Pantomime, Zeichnen, Erklären, Tabu, Geräusche, Mix, Wavelength.
 - Ablauf: Start, Teams, Bereit, Zug, Auswertung, Sieger. Zwei Teams, Zeit, Runden und Kategorien sind voreingestellt.
-- Schrift Gabarito liegt in der App, kein Nachladen aus dem Netz.
+- Schriften Titan One und Figtree liegen in der App, kein Nachladen aus dem Netz.
 - Begriffe, Premium-Sperren, Einstellungen, Statistik, Challenge-Karten und die Wavelength-Regeln bleiben erhalten.
 - Animationen im Spiel dauern höchstens eine Sekunde und blockieren keine Eingabe. „Bewegung reduzieren“ wird beachtet.
 

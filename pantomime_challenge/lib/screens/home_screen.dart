@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../game/game_mode.dart';
+import '../game/look.dart';
+import '../services/player_names.dart';
 import '../ui/figure.dart';
+import '../ui/head.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -81,7 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               Expanded(flex: 7, child: Figure('hello')),
                             ],
                           )
-                        : const _Logo(),
+                        : const Column(
+                            children: [
+                              Expanded(flex: 5, child: _Logo(rows: ['panto'])),
+                              Expanded(flex: 6, child: _Crowd()),
+                            ],
+                          ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
@@ -105,6 +113,53 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     ),
   );
+}
+
+/// Die Runde schaut über den Rand von „Spielen“. Wer schon Namen eingegeben
+/// hat, sieht hier die eigenen Leute.
+class _Crowd extends StatelessWidget {
+  const _Crowd();
+
+  static const _cast = [
+    Look(skin: 2, hair: 'curls', tone: 0),
+    Look(skin: 0, hair: 'long', tone: 3, extra: 'glasses'),
+    Look(skin: 4, hair: 'cap', tone: 6),
+    Look(skin: 1, hair: 'short', tone: 1, extra: 'beard'),
+    Look(skin: 3, hair: 'buns', tone: 5),
+  ];
+
+  /// Mitte, Kinn über dem Knopf und Größe, von hinten nach vorn.
+  static const _spots = [(.33, .29, .5), (.67, .29, .5), (.215, 0, .5), (.785, 0, .5), (.5, .01, .56)];
+
+  @override
+  Widget build(BuildContext context) {
+    final names = PlayerNames().names;
+    final looks = [for (final n in names.take(5)) PlayerNames().lookOf(n)];
+    for (final l in _cast) {
+      if (looks.length < 5) looks.add(l);
+    }
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = min(box.maxWidth, box.maxHeight * 1.6), left = (box.maxWidth - w) / 2;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final (i, (x, y, size)) in _spots.indexed)
+                Positioned(
+                  left: left + w * (x - size / 2),
+                  bottom: w * (y - size * .21),
+                  child: Toy(
+                    entrance: Duration(milliseconds: 450 + 90 * i),
+                    child: Head(looks[4 - i], size: w * size, disc: false, mood: i.isEven ? Mood.happy : Mood.smile),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// Der Mix ist das normale Spiel, deshalb liegen seine Würfel auf dem Knopf.
@@ -188,13 +243,20 @@ class _Logo extends StatelessWidget {
           final perRow = rows.map((r) => r.length).reduce(max);
           final cell = min(box.maxWidth * .94 / perRow, box.maxHeight * .98 / rows.length);
           var i = 0;
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final row in rows)
-                  Row(mainAxisSize: MainAxisSize.min, children: [for (final c in row.split('')) _letter(c, i++, cell)]),
-              ],
+          return Transform.translate(
+            // Die Buchstaben liegen im Bild etwas links, wegen des Schattens.
+            offset: Offset(cell * .1, 0),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final row in rows)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [for (final c in row.split('')) _letter(c, i++, cell)],
+                    ),
+                ],
+              ),
             ),
           );
         },

@@ -12,7 +12,7 @@ Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
 **Figuren:** Eigene Bilder kommen nach `assets/figures`, siehe [Anleitung](assets/figures/LIESMICH.md).
 
-**3D-Objekte:** Buchstaben und Gegenstände in `assets/objects` entstehen mit Blender aus `tools/render_objects.py`.
+**3D-Objekte:** Buchstaben und Gegenstände in `assets/objects` entstehen mit Blender aus `tools/render_objects.py`. Die Spielerköpfe bei Bluff bestehen aus Schichten in `assets/heads` aus `tools/render_heads.py`; Auswahl in `lib/game/look.dart`, Anzeige in `lib/ui/head.dart`.
 
 **Aufbau:** `lib/game` Spiellogik, `lib/data` Begriffe und Karten, `lib/ui` Farben, Schrift und Bausteine, `lib/screens` Bildschirme.
 

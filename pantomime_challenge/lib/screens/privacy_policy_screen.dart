@@ -31,7 +31,7 @@ Panto sammelt keine personenbezogenen Daten. Die App hat kein Benutzerkonto, kei
               '''),
 
             _buildSection('2. Was auf Ihrem Gerät bleibt', '''
-Einstellungen, Spielstatistik, Erfolge, die eigenen Wörter und die Spielernamen, die Sie eingeben, speichert die App nur auf Ihrem Gerät. Eigene Wörter und Spielernamen können Sie jederzeit wieder entfernen. Teamnamen und Zeichnungen gibt es nur während des Spiels. Nichts davon wird an uns übertragen. Wenn Sie die App löschen, sind auch diese Daten auf dem Gerät gelöscht.
+Einstellungen, Spielstatistik, Erfolge, die eigenen Wörter, die Spielernamen und die Köpfe, die Sie dazu gestalten, speichert die App nur auf Ihrem Gerät. Eigene Wörter und Spielernamen können Sie jederzeit wieder entfernen. Teamnamen und Zeichnungen gibt es nur während des Spiels. Nichts davon wird an uns übertragen. Wenn Sie die App löschen, sind auch diese Daten auf dem Gerät gelöscht.
 
 Teilen
 Wenn Sie Freunde einladen, öffnet sich das Teilen-Menü Ihres Geräts. Was Sie dort versenden, bestimmen Sie selbst. Es gelten die Datenschutzregeln der gewählten App.

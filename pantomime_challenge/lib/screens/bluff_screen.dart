@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/bluff_game.dart';
 import '../game/game_mode.dart';
 import '../services/game_recorder.dart';
+import '../ui/head.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -36,6 +37,8 @@ class _BluffScreenState extends State<BluffScreen> {
 
   BluffGame get game => widget.game;
   static const _fg = Colors.white;
+
+  bool get _small => MediaQuery.sizeOf(context).height < 700;
 
   Future<void> _leave() async {
     if (await confirmLeave(context) && mounted) Navigator.pop(context);
@@ -201,9 +204,9 @@ class _BluffScreenState extends State<BluffScreen> {
   List<Widget> _body() => switch (_step) {
     _Step.deal => _deal(),
     _Step.play => [
-      Toy(child: Prop(GameMode.bluff.name, size: 130)),
-      const SizedBox(height: 14),
-      _title('${game.starter.name} fängt an', height: 104),
+      _head(game.starter),
+      const SizedBox(height: 10),
+      _title('${game.starter.name} fängt\u00a0an', height: 104),
       const SizedBox(height: 10),
       _text('Jeder macht ${game.kind.label}, reihum und jeder etwas anderes. ${game.kind.rule}'),
       const SizedBox(height: 14),
@@ -214,16 +217,17 @@ class _BluffScreenState extends State<BluffScreen> {
       const SizedBox(height: 4),
       _text('Alle zeigen gleichzeitig auf eine Person. Auf wen zeigen die meisten?'),
       const SizedBox(height: 18),
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        alignment: WrapAlignment.center,
-        children: [for (final p in game.players) _Choice(p.name, onTap: () => _vote(p))],
+      HeadGrid(
+        people: [for (final p in game.players) (p.name, p.look)],
+        color: _fg,
+        onTap: (i) => _vote(game.players[i]),
       ),
       const SizedBox(height: 14),
       _quiet('Unentschieden', () => _vote(null)),
     ],
     _Step.guess => [
+      _head(game.bluffer, mood: Mood.shock, masked: true),
+      const SizedBox(height: 10),
       _title(_wordShown ? game.word : 'Erwischt!'),
       const SizedBox(height: 8),
       _text(
@@ -234,7 +238,21 @@ class _BluffScreenState extends State<BluffScreen> {
     ],
     _Step.result => _result(),
     _Step.end => [
-      const Toy(child: Prop('win', size: 150)),
+      Wrap(
+        alignment: WrapAlignment.center,
+        children: [
+          for (final p in _first)
+            _head(
+              p,
+              mood: Mood.happy,
+              size: switch (_first.length) {
+                1 => _small ? 130 : 180,
+                2 => 120,
+                _ => 64,
+              },
+            ),
+        ],
+      ),
       const SizedBox(height: 10),
       _title(_winners),
       const SizedBox(height: 16),
@@ -242,15 +260,23 @@ class _BluffScreenState extends State<BluffScreen> {
     ],
   };
 
-  String get _winners {
+  Widget _head(BluffPlayer p, {double? size, Mood mood = Mood.smile, bool masked = false}) => Toy(
+    child: Head(p.look, size: size ?? (_small ? 104 : 150), mood: mood, masked: masked),
+  );
+
+  List<BluffPlayer> get _first {
     final best = game.ranking.first.score;
-    final first = [
+    return [
       for (final p in game.players)
-        if (p.score == best) p.name,
+        if (p.score == best) p,
     ];
+  }
+
+  String get _winners {
+    final first = _first;
     return switch (first.length) {
-      1 => '${first.single} gewinnt',
-      2 => '${first[0]} und ${first[1]} gewinnen',
+      1 => '${first.single.name} gewinnt',
+      2 => '${first[0].name} und ${first[1].name} gewinnen',
       _ => 'Gleichstand',
     };
   }
@@ -259,11 +285,21 @@ class _BluffScreenState extends State<BluffScreen> {
   /// Farbe oder Helligkeit etwas merkt.
   List<Widget> _deal() {
     final p = game.players[_at], bluffs = p == game.bluffer;
+    final head = _small ? 92.0 : 170.0, peek = head * .74;
     return [
       _title(p.name, height: 72),
       const SizedBox(height: 4),
       _text(_open ? 'Merk es dir und gib weiter.' : 'Nur du darfst schauen.'),
-      const SizedBox(height: 20),
+      SizedBox(height: _small ? 2 : 8),
+      // Schaut über den Kartenrand, bei allen gleich.
+      SizedBox(
+        height: peek,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: head,
+          child: Head(p.look, size: head, disc: false),
+        ),
+      ),
       Semantics(
         button: true,
         label: _open ? 'Karte zudecken' : 'Karte aufdecken',
@@ -276,7 +312,7 @@ class _BluffScreenState extends State<BluffScreen> {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: SizedBox(
-                height: 200,
+                height: _small ? 156 : 200,
                 width: double.infinity,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -317,37 +353,14 @@ class _BluffScreenState extends State<BluffScreen> {
         ? ('Gerettet!', '$b hat das Wort erraten und bekommt 1 Punkt.')
         : ('Gut erkannt!', '$b ist aufgeflogen. Alle anderen bekommen 1 Punkt.');
     return [
-      _title(title, height: 72),
+      _head(game.bluffer, size: _small ? 88 : 140, mood: _caught && !_guessed ? Mood.shock : Mood.happy, masked: true),
+      _title(title, height: _small ? 56 : 72),
       const SizedBox(height: 6),
       _text(text),
       const SizedBox(height: 20),
       _Scores(game),
     ];
   }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice(this.name, {required this.onTap});
-
-  final String name;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: PantoColors.paper,
-    shape: const StadiumBorder(),
-    child: InkWell(
-      customBorder: const StadiumBorder(),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Text(
-          name,
-          style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Punkte aller Spieler, schmal genug für zehn Leute.
@@ -366,9 +379,11 @@ class _Scores extends StatelessWidget {
         children: [
           for (final p in game.ranking)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
+                  Head(p.look, size: 36),
+                  const SizedBox(width: 10),
                   Expanded(child: Text(p.name, style: style)),
                   Text('${p.score} ${p.score == 1 ? 'Punkt' : 'Punkte'}', style: style),
                 ],

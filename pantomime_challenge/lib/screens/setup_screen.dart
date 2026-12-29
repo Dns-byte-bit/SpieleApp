@@ -8,10 +8,12 @@ import '../game/game_mode.dart';
 import '../services/own_words.dart';
 import '../services/player_names.dart';
 import '../services/settings_service.dart';
+import '../ui/head.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'bluff_screen.dart';
+import 'look_sheet.dart';
 import 'play_screen.dart';
 import 'wavelength_screen.dart';
 
@@ -49,6 +51,12 @@ class _SetupScreenState extends State<SetupScreen> {
     if (name != null && name.trim().isNotEmpty) setState(() => team.name = name.trim());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_bluff) Head.precache(context);
+  }
+
   Future<void> _adjust() async {
     final next = await showPantoSheet<GameSettings>(context, (_) => _OptionsSheet(_settings));
     if (next != null && mounted) setState(() => _settings = next);
@@ -70,7 +78,11 @@ class _SetupScreenState extends State<SetupScreen> {
     context,
     pantoRoute(
       BluffScreen(
-        game: BluffGame(names: PlayerNames().names, ownWords: OwnWords().inGame),
+        game: BluffGame(
+          names: PlayerNames().names,
+          looks: {for (final n in PlayerNames().names) n: PlayerNames().lookOf(n)},
+          ownWords: OwnWords().inGame,
+        ),
       ),
     ),
   );
@@ -151,7 +163,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (_bluff && names.isNotEmpty)
-                          _row(fg, names.join(', '), 'Ändern', _editPlayers)
+                          _row(fg, names.join(', '), 'Ändern', _editPlayers, content: _heads(names))
                         else if (!_bluff) ...[
                           _teamGrid(fg),
                           const SizedBox(height: 6),
@@ -185,6 +197,25 @@ class _SetupScreenState extends State<SetupScreen> {
       ),
     );
   }
+
+  /// Alle Köpfe in einer Reihe. Je mehr es sind, desto enger rücken sie.
+  Widget _heads(List<String> names) => Semantics(
+    label: names.join(', '),
+    child: SizedBox(
+      height: 56,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final step = names.length < 2 ? 0.0 : ((box.maxWidth - 52) / (names.length - 1)).clamp(0.0, 46.0);
+          return Stack(
+            children: [
+              for (final (i, n) in names.indexed)
+                Positioned(left: i * step, top: 2, child: Head(PlayerNames().lookOf(n), size: 52)),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 
   Widget _teamGrid(Color fg) {
     final cells = [
@@ -265,7 +296,7 @@ class _SetupScreenState extends State<SetupScreen> {
     ),
   );
 
-  Widget _row(Color fg, String text, String action, VoidCallback onTap) => Material(
+  Widget _row(Color fg, String text, String action, VoidCallback onTap, {Widget? content}) => Material(
     type: MaterialType.transparency,
     child: InkWell(
       borderRadius: BorderRadius.circular(24),
@@ -277,12 +308,14 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: fg, height: 1.15),
-                ),
+                child:
+                    content ??
+                    Text(
+                      text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: fg, height: 1.15),
+                    ),
               ),
               const SizedBox(width: 12),
               Text(
@@ -392,7 +425,8 @@ class _RenameSheetState extends State<_RenameSheet> {
   );
 }
 
-/// Bogen mit Eingabefeld und den Einträgen darunter. Antippen entfernt.
+/// Bogen mit Eingabefeld und den Einträgen darunter. Antippen entfernt, wenn
+/// [entries] nichts anderes vorgibt.
 class _ListSheet extends StatefulWidget {
   const _ListSheet({
     required this.title,
@@ -404,11 +438,16 @@ class _ListSheet extends StatefulWidget {
     required this.add,
     required this.remove,
     this.footer,
+    this.filledHint,
+    this.entries,
   });
 
   final String title;
   final String hint;
   final String example;
+
+  /// Steht statt [hint] da, sobald es Einträge gibt.
+  final String? filledHint;
 
   /// Steht statt [hint] da, wenn [max] erreicht ist.
   final String full;
@@ -417,6 +456,9 @@ class _ListSheet extends StatefulWidget {
   final void Function(String) add;
   final void Function(String) remove;
   final Widget Function(StateSetter)? footer;
+
+  /// Zeigt die Einträge auf eigene Art statt als Liste zum Entfernen.
+  final Widget Function(BuildContext context, VoidCallback refresh)? entries;
 
   @override
   State<_ListSheet> createState() => _ListSheetState();
@@ -451,12 +493,24 @@ Widget _ownWordsSheet() => _ListSheet(
 Widget _playersSheet() => _ListSheet(
   title: 'Wer spielt mit?',
   hint: '${BluffGame.minPlayers} bis ${BluffGame.maxPlayers} Leute, so wie ihr sitzt.',
+  filledHint: 'Tipp auf einen Kopf und gestalte ihn.',
   example: 'Name',
   full: 'Mehr als ${BluffGame.maxPlayers} Leute gehen nicht.',
   max: BluffGame.maxPlayers,
   items: () => PlayerNames().names,
   add: PlayerNames().add,
   remove: PlayerNames().remove,
+  entries: (context, refresh) => HeadGrid(
+    people: [for (final n in PlayerNames().names) (n, PlayerNames().lookOf(n))],
+    color: PantoColors.ink,
+    hint: 'Kopf ändern',
+    onTap: (i) async {
+      final name = PlayerNames().names[i];
+      FocusScope.of(context).unfocus();
+      await showPantoSheet<void>(context, (_) => LookSheet(name));
+      refresh();
+    },
+  ),
 );
 
 class _ListSheetState extends State<_ListSheet> {
@@ -494,7 +548,10 @@ class _ListSheetState extends State<_ListSheet> {
           style: pantoText(fontSize: 28, fontWeight: FontWeight.w900, color: PantoColors.ink),
         ),
         const SizedBox(height: 4),
-        Text(full ? widget.full : widget.hint, style: pantoText(color: PantoColors.muted)),
+        Text(
+          full ? widget.full : (items.isEmpty ? null : widget.filledHint) ?? widget.hint,
+          style: pantoText(color: PantoColors.muted),
+        ),
         const SizedBox(height: 16),
         TextField(
           controller: _c,
@@ -526,44 +583,49 @@ class _ListSheetState extends State<_ListSheet> {
         ),
         if (items.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final w in items)
-                Semantics(
-                  button: true,
-                  label: '$w entfernen',
-                  excludeSemantics: true,
-                  child: Material(
-                    color: PantoColors.mist,
-                    borderRadius: BorderRadius.circular(24),
-                    child: InkWell(
+          if (widget.entries case final entries?)
+            entries(context, () {
+              if (mounted) setState(() {});
+            })
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final w in items)
+                  Semantics(
+                    button: true,
+                    label: '$w entfernen',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: PantoColors.mist,
                       borderRadius: BorderRadius.circular(24),
-                      onTap: () => setState(() {
-                        widget.remove(w);
-                      }),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                w,
-                                style: pantoText(fontWeight: FontWeight.w700, color: PantoColors.ink),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () => setState(() {
+                          widget.remove(w);
+                        }),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  w,
+                                  style: pantoText(fontWeight: FontWeight.w700, color: PantoColors.ink),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.close_rounded, size: 20, color: PantoColors.muted),
-                          ],
+                              const SizedBox(width: 6),
+                              const Icon(Icons.close_rounded, size: 20, color: PantoColors.muted),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           if (widget.footer case final footer?) ...[const SizedBox(height: 8), footer(setState)],
         ],
         const SizedBox(height: 16),

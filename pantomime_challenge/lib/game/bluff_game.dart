@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../data/bluff_words.dart';
+import 'look.dart';
 
 /// Was in einer Runde alle zum Begriff machen.
 enum BluffKind {
@@ -15,20 +16,26 @@ enum BluffKind {
 }
 
 class BluffPlayer {
-  BluffPlayer(this.name);
+  BluffPlayer(this.name, [this.look = const Look()]);
 
   final String name;
+  final Look look;
   int score = 0;
 }
 
 /// Alle sehen denselben Begriff, nur der Bluffer nicht. Reihum macht jeder
 /// etwas dazu, danach zeigen alle auf eine Person.
 class BluffGame {
-  factory BluffGame({required List<String> names, Iterable<String> ownWords = const [], Random? random}) {
+  factory BluffGame({
+    required List<String> names,
+    Map<String, Look> looks = const {},
+    Iterable<String> ownWords = const [],
+    Random? random,
+  }) {
     assert(names.length >= minPlayers);
     final r = random ?? Random();
     return BluffGame._(
-      names,
+      [for (final n in names) BluffPlayer(n, looks[n] ?? const Look())],
       ownWords.toList()..shuffle(r),
       {
         for (final e in bluffWords.entries) e.key: [...e.value]..shuffle(r),
@@ -38,8 +45,7 @@ class BluffGame {
     );
   }
 
-  BluffGame._(Iterable<String> names, this._own, this._piles, this._used, this._random)
-    : players = [for (final n in names) BluffPlayer(n)] {
+  BluffGame._(this.players, this._own, this._piles, this._used, this._random) {
     _deal();
   }
 
@@ -104,7 +110,8 @@ class BluffGame {
   }
 
   /// Dieselben Leute von vorn. Schon gespielte Wörter kommen zuletzt.
-  BluffGame again() => BluffGame._(players.map((p) => p.name), _own, _piles, _used, _random);
+  BluffGame again() =>
+      BluffGame._([for (final p in players) BluffPlayer(p.name, p.look)], _own, _piles, _used, _random);
 
   void nextRound() {
     round++;

@@ -10,6 +10,9 @@ import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
 import 'package:pantomime_challenge/screens/bluff_screen.dart';
+import 'package:pantomime_challenge/screens/look_sheet.dart';
+import 'package:pantomime_challenge/ui/head.dart';
+import 'package:pantomime_challenge/game/look.dart';
 import 'package:pantomime_challenge/screens/map_screen.dart';
 import 'package:pantomime_challenge/screens/play_screen.dart';
 import 'package:pantomime_challenge/screens/result_screen.dart';
@@ -303,13 +306,72 @@ void main() {
       await t.ensureVisible(button('Fertig'));
       await t.tap(button('Fertig'));
       await settle(t);
-      expect(find.text('Lisa, Tim, Omar'), findsOneWidget);
+      expect(find.byType(Head), findsNWidgets(3));
       await PlayerNames().initialize();
       expect(PlayerNames().names, ['Lisa', 'Tim', 'Omar'], reason: 'bleibt gespeichert');
       await t.tap(button('Los geht’s'));
       await settle(t);
       expect(find.byType(BluffScreen), findsOneWidget);
     }
+  });
+
+  testWidgets('Köpfe: jeder andere, anpassen, bleibt gespeichert, entfernen', (t) async {
+    for (final size in sizes.values) {
+      await t.pumpWidget(const SizedBox());
+      for (final n in PlayerNames().names) {
+        await PlayerNames().remove(n);
+      }
+      await PlayerNames().add([for (var i = 0; i < 10; i++) 'Maximilianus $i'].join(','));
+      final looks = [for (final n in PlayerNames().names) PlayerNames().lookOf(n)];
+      expect({for (final l in looks) l.wall}, hasLength(10));
+      expect({for (final l in looks) l.hair}, hasLength(10));
+      await show(t, null, size);
+      await t.tap(find.text('Bluff'));
+      await settle(t);
+      await t.tap(find.text('Ändern'));
+      await settle(t);
+      await t.ensureVisible(find.text('Maximilianus 4'));
+      await t.tap(find.text('Maximilianus 4'));
+      await settle(t);
+      for (final (tab, choice) in [('Haut', 'Dunkel'), ('Haare', 'Locken'), ('Farbe', 'Rot'), ('Extras', 'Brille')]) {
+        await t.ensureVisible(find.text(tab));
+        await t.tap(find.text(tab));
+        await settle(t);
+        final option = find.bySemanticsLabel(choice);
+        await t.ensureVisible(option);
+        await t.tap(option);
+        await settle(t);
+      }
+      await PlayerNames().initialize();
+      final l = PlayerNames().lookOf('Maximilianus 4');
+      expect((l.skin, l.hair, l.tone, l.extra), (3, 'curls', 3, 'glasses'));
+      expect(l.wall, looks[4].wall);
+
+      await t.tap(find.text('Haare'));
+      await settle(t);
+      await t.ensureVisible(find.bySemanticsLabel('Glatze'));
+      await t.tap(find.bySemanticsLabel('Glatze'));
+      await settle(t);
+      expect(find.text('Farbe'), findsNothing, reason: 'nichts zu färben');
+      await t.ensureVisible(find.text('Maximilianus 4 entfernen'));
+      await t.tap(find.text('Maximilianus 4 entfernen'));
+      await settle(t);
+      expect(find.byType(LookSheet), findsNothing);
+      expect(PlayerNames().names, hasLength(9));
+      expect(PlayerNames().lookOf('Maximilianus 5'), looks[5]);
+    }
+  });
+
+  test('Köpfe: kaputte und fehlende Daten stören nicht', () async {
+    expect(Look.parse('9,quatsch,-3,nix,99'), const Look(skin: 4, tone: 0, wall: 9));
+    expect(Look.parse(''), const Look());
+    const l = Look(skin: 2, hair: '', tone: 6, extra: 'beard', wall: 7);
+    expect(Look.parse('$l'), l);
+    SharedPreferences.setMockInitialValues({
+      'player_names': ['Lisa', 'Tim'],
+    });
+    await PlayerNames().initialize();
+    expect(PlayerNames().lookOf('Lisa'), isNot(PlayerNames().lookOf('Tim')), reason: 'Namen aus der alten Version');
   });
 
   testWidgets('Bluff: herumgeben, zeigen, abstimmen, auflösen, mit 3 und 10 Leuten', (t) async {
@@ -343,7 +405,7 @@ void main() {
         }
 
         await goRound();
-        expect(find.text('${g.starter.name} fängt an'), findsOneWidget);
+        expect(find.text('${g.starter.name} fängt\u00a0an'), findsOneWidget);
         expect(find.text(word), findsNothing);
         await t.tap(button('Alle waren dran'));
         await settle(t);

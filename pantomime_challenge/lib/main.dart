@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'screens/home_screen.dart';
 import 'services/own_words.dart';
+import 'services/player_names.dart';
 import 'services/settings_service.dart';
 import 'services/statistics_service.dart';
 import 'ui/figure.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
     SettingsService().initialize,
     StatisticsService().initialize,
     OwnWords().initialize,
+    PlayerNames().initialize,
     Figures.initialize,
   ]) {
     try {

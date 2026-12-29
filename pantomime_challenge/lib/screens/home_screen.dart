@@ -89,7 +89,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-                    child: _WavelengthCard(onTap: () => _open(GameMode.wavelength)),
+                    child: Row(
+                      children: [
+                        Expanded(child: _GameCard(GameMode.wavelength, 'Skala raten', onTap: _open)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _GameCard(GameMode.bluff, 'Wer blufft?', onTap: _open)),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -118,53 +124,49 @@ class _MixButton extends StatelessWidget {
   );
 }
 
-/// Wavelength ist ein zweites, eigenes Spiel und steht deshalb für sich.
-class _WavelengthCard extends StatelessWidget {
-  const _WavelengthCard({required this.onTap});
+/// Die anderen Spiele stehen für sich, jedes in seiner Farbe.
+class _GameCard extends StatelessWidget {
+  const _GameCard(this.mode, this.subtitle, {required this.onTap});
 
-  final VoidCallback onTap;
+  final GameMode mode;
+  final String subtitle;
+  final void Function(GameMode) onTap;
 
   @override
-  Widget build(BuildContext context) {
-    const mode = GameMode.wavelength;
-    return Semantics(
-      button: true,
-      label: 'Zweites Spiel: ${mode.label}. ${mode.tagline}',
-      excludeSemantics: true,
-      child: Material(
-        color: mode.color,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '${mode.label}. ${mode.tagline}',
+    excludeSemantics: true,
+    child: Material(
+      color: mode.color,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
         borderRadius: BorderRadius.circular(28),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
-            child: Row(
-              children: [
-                IgnorePointer(child: Prop(mode.name, size: 60)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        mode.label,
-                        style: pantoText(fontSize: 21, fontWeight: FontWeight.w700, color: mode.on, height: 1.15),
-                      ),
-                      Text(
-                        'Das zweite Spiel: Skala raten',
-                        style: pantoText(fontSize: 15, color: mode.on, height: 1.2),
-                      ),
-                    ],
+        onTap: () => onTap(mode),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Column(
+            children: [
+              IgnorePointer(child: Prop(mode.name, size: 58)),
+              const SizedBox(height: 4),
+              for (final (text, size, weight) in [
+                (mode.label, 21.0, FontWeight.w700),
+                (subtitle, 15.0, FontWeight.w500),
+              ])
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    style: pantoText(fontSize: size, fontWeight: weight, color: mode.on, height: 1.2),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Die Buchstaben fallen beim Start an ihren Platz und federn beim Antippen.

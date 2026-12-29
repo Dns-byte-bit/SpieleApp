@@ -4,11 +4,11 @@ Partyspiel für ein Handy und alle im Raum. Offline, ohne Anmeldung.
 
 **Karte:** Jeder richtige Begriff ist ein Feld auf der Dschungelkarte. Wer im Ziel ist, gewinnt; die Runde wird noch fertig gespielt. Karte und Figuren kommen aus `tools/render_map.py`.
 
-**Zwei Spiele:** Im Mix rät ein Team auf Zeit und läuft für jeden Treffer ein Feld auf der Karte; Pantomime, Zeichnen, Erklären, Tabu und Geräusche wechseln sich ab, jede Art mit passenden Begriffen. Wavelength ist ein eigenes Spiel ohne Zeit und ohne Karte: Begriff eintippen, Zeiger heimlich einstellen, raten lassen, Punkte sammeln.
+**Drei Spiele:** Im Mix rät ein Team auf Zeit und läuft für jeden Treffer ein Feld auf der Karte; Pantomime, Zeichnen, Erklären, Tabu und Geräusche wechseln sich ab, jede Art mit passenden Begriffen. Wavelength ist ein eigenes Spiel ohne Zeit und ohne Karte: Begriff eintippen, Zeiger heimlich einstellen, raten lassen, Punkte sammeln. Bluff (3 bis 10 Leute, ohne Teams): Das Handy geht herum, alle sehen dasselbe Wort, nur eine Person nicht. Reihum macht jeder etwas dazu, danach zeigen alle auf eine Person.
 
 **Ablauf:** Spiel wählen, zwei bis vier Teams, „Bereit“, raten, weitergeben. Zeit, Strecke, Themen und Extra-Aufgaben (bei Wavelength: Runden) lassen sich unter „Ändern“ anpassen.
 
-**Eigene Wörter:** Vor dem Spiel lassen sich Freunde, Insider und Orte eintippen. Jedes kommt im Mix genau einmal dran. Sie bleiben auf dem Gerät.
+**Eigene Wörter:** Vor dem Spiel lassen sich Freunde, Insider und Orte eintippen. Jedes kommt im Mix und bei Bluff höchstens einmal pro Spiel dran. Sie bleiben auf dem Gerät.
 
 **Figuren:** Eigene Bilder kommen nach `assets/figures`, siehe [Anleitung](assets/figures/LIESMICH.md).
 

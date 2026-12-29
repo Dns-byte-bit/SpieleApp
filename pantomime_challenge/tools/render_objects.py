@@ -24,7 +24,7 @@ FONT, OUT, NAMES = args[0], args[1], args[2:]
 
 COLORS = {
     'pantomime': '2F62FF', 'draw': 'F0408C', 'explain': '17A866', 'taboo': '7A35E0',
-    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'home': 'FF5420', 'neutral': 'DDDDE6',
+    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'bluff': '2F2C78', 'home': 'FF5420', 'neutral': 'DDDDE6',
 }
 
 
@@ -244,6 +244,22 @@ def check(base):
     return [puff(join(rod(pts[0], pts[1], .32) + rod(pts[1], pts[2], .32)), .035, 6, WHITE())]
 
 
+def mask(base):
+    w, k, band = WHITE(), INK(), mat(lin('FF5420'))
+    out = [puff(ball(1.18, (0, 0, 0), (1, .42, 1.12)), .035, 6, w),
+           puff(join([ball(.56, (s * .52, -.24, .3), (1.12, .62, .82)) for s in (-1, 1)]
+                     + rod((-1.12, .02, .36), (1.12, .02, .36), .2)
+                     + rod((-.4, -.4, .34), (.4, -.4, .34), .24)), .03, 8, band)]
+    for s in (-1, 1):
+        out.append(puff(ball(.31, (s * .5, -.5, .3), (1, .5, .95)), .025, 2, w))
+        out.append(puff(ball(.155, (s * .5 + .13, -.65, .27), (1, .5, 1)), .02, 1, k))
+    # Schiefes Grinsen: eine Seite höher
+    pts = [(x, -.5 + .16 * x * x, -.62 + .5 * (x - .02) ** 2 + (.22 * x if x > 0 else 0))
+           for x in (-.4 + .1 * i for i in range(11))]
+    smile = [o for a, b in zip(pts, pts[1:]) for o in rod(a, b, .07)]
+    return out + [puff(join(smile), .02, 3, k)]
+
+
 # Name: (Bauplan, Farbe, Neigung, Größe)
 OBJECTS = {
     'pantomime': (glove, 'pantomime', (.1, .25, .15), 1.12),
@@ -253,6 +269,7 @@ OBJECTS = {
     'sound': (speaker, 'sound', (.12, .2, -.38), .94),
     'mix': (dice, 'mix', (0, 0, 0), 1.02),
     'wavelength': (dial, 'wavelength', (.12, -.12, .25), 1.02),
+    'bluff': (mask, 'bluff', (.08, .1, .28), 1.02),
     'win': (cup, 'home', (.18, .12, -.2), 1.02),
     'timeup': (clock, 'home', (.05, -.14, .25), .98),
     'right': (check, 'neutral', (.1, 0, .2), 1.1),

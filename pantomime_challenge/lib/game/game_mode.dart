@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Panto besteht aus zwei Spielen:
+/// Panto besteht aus drei Spielen:
 ///
 /// * Mix, das Begriffe-Spiel: ein Team rät auf Zeit und läuft für jeden Treffer
 ///   ein Feld auf der Karte. Mit jedem Begriff wechselt die Art, siehe [mixable].
 /// * Wavelength: ohne Zeit und ohne Karte, nur mit Punkten über feste Runden.
+/// * Bluff: jeder für sich. Alle kennen das Wort, nur eine Person nicht.
 ///
 /// Jeder Modus ist eine eigene Farbwelt mit einem 3D-Objekt aus assets/objects.
 enum GameMode {
@@ -14,7 +15,8 @@ enum GameMode {
   explain('Erklären', 'Umschreib es, ohne es zu nennen.', Color(0xFF0F8F54), true),
   taboo('Tabu', 'Drei Wörter sind verboten.', Color(0xFF7A35E0), true),
   sound('Geräusche', 'Nur Geräusche, keine Sprache.', Color(0xFFFFB21E), false),
-  wavelength('Wavelength', 'Tippt etwas ein und zeigt, wo es liegt. Das Team rät.', Color(0xFFB4DC2A), false);
+  wavelength('Wavelength', 'Tippt etwas ein und zeigt, wo es liegt. Das Team rät.', Color(0xFFB4DC2A), false),
+  bluff('Bluff', 'Alle kennen das Wort. Nur einer blufft.', Color(0xFF2F2C78), true);
 
   const GameMode(this.label, this.tagline, this.color, this.dark);
 
@@ -31,10 +33,10 @@ enum GameMode {
   /// Modi, aus denen Mix würfelt.
   static const mixable = [pantomime, draw, explain, taboo, sound];
 
-  /// Die zwei Spiele, die man auf dem Start wählen kann.
-  static const games = [mix, wavelength];
+  /// Die drei Spiele, die man auf dem Start wählen kann.
+  static const games = [mix, wavelength, bluff];
 
-  bool get usesMap => this != wavelength;
+  bool get usesMap => this != wavelength && this != bluff;
 
   bool get allowsChallenges => this == pantomime || this == mix;
 }

@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantomime_challenge/data/bluff_words.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
+import 'package:pantomime_challenge/game/bluff_game.dart';
 import 'package:pantomime_challenge/game/deck.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
@@ -16,6 +18,49 @@ Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2
 );
 
 void main() {
+  test('Bluff: einer blufft, er fängt nie an, jeder kommt mal dran, Wörter ohne Wiederholung', () {
+    for (var seed = 0; seed < 30; seed++) {
+      final own = ['Oma Erika', 'Tim'];
+      final g = BluffGame(names: ['A', 'B', 'C', 'D'], ownWords: own, random: Random(seed));
+      final words = <String>[], bluffers = <String>{};
+      for (var i = 0; i < 60; i++) {
+        expect(g.kind, BluffKind.values[i % 3], reason: 'die Art wechselt jede Runde');
+        expect(g.starter, isNot(g.bluffer));
+        expect(own.contains(g.word) ? g.kind != BluffKind.sound : bluffWords[g.kind]!.contains(g.word), isTrue);
+        words.add(g.word);
+        bluffers.add(g.bluffer.name);
+        g.nextRound();
+      }
+      expect(words.toSet(), hasLength(60));
+      expect(words, containsAll(own));
+      expect(bluffers, hasLength(4));
+      for (var i = 0; i < 200; i++) {
+        final last = g.word;
+        g.redeal();
+        expect(g.word, isNot(last));
+      }
+    }
+  });
+
+  test('Bluff: Punkte je nach Ausgang', () {
+    List<int> play(bool caught, bool guessed) {
+      final g = BluffGame(names: ['A', 'B', 'C'], random: Random(2))..score(caught: caught, guessed: guessed);
+      expect(g.again().players.every((p) => p.score == 0), isTrue);
+      return [g.bluffer.score, ...g.players.where((p) => p != g.bluffer).map((p) => p.score)];
+    }
+
+    expect(play(false, false), [2, 0, 0]);
+    expect(play(true, true), [1, 0, 0]);
+    expect(play(true, false), [0, 1, 1]);
+  });
+
+  test('Bluff: genug Begriffe je Art, keiner doppelt', () {
+    for (final list in bluffWords.values) {
+      expect(list.toSet(), hasLength(list.length));
+      expect(list.length, greaterThanOrEqualTo(35));
+    }
+  });
+
   test('jedes Team ist in jeder Runde einmal dran', () {
     final g = newGame(teams: 3, fields: 8);
     final order = <String>[];

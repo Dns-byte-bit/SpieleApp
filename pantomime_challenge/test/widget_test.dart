@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
+import 'package:pantomime_challenge/game/bluff_game.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
+import 'package:pantomime_challenge/screens/bluff_screen.dart';
 import 'package:pantomime_challenge/screens/map_screen.dart';
 import 'package:pantomime_challenge/screens/play_screen.dart';
 import 'package:pantomime_challenge/screens/result_screen.dart';
@@ -15,6 +17,7 @@ import 'package:pantomime_challenge/screens/statistics_screen.dart';
 import 'package:pantomime_challenge/screens/tutorial_screen.dart';
 import 'package:pantomime_challenge/screens/wavelength_screen.dart';
 import 'package:pantomime_challenge/services/own_words.dart';
+import 'package:pantomime_challenge/services/player_names.dart';
 import 'package:pantomime_challenge/services/settings_service.dart';
 import 'package:pantomime_challenge/services/statistics_service.dart';
 import 'package:pantomime_challenge/ui/figure.dart';
@@ -65,6 +68,7 @@ void main() {
     await SettingsService().initialize();
     await StatisticsService().initialize();
     await OwnWords().initialize();
+    await PlayerNames().initialize();
     Figures.register(const []);
   });
 
@@ -277,7 +281,106 @@ void main() {
     }
   });
 
-  testWidgets('auf dem Start stehen genau zwei Spiele, Wavelength ohne Felder', (t) async {
+  testWidgets('Bluff: Namen eintippen, dann geht es los', (t) async {
+    for (final size in sizes.values) {
+      await t.pumpWidget(const SizedBox());
+      for (final n in PlayerNames().names) {
+        await PlayerNames().remove(n);
+      }
+      await show(t, null, size);
+      await t.tap(find.text('Bluff'));
+      await settle(t);
+      await t.tap(button('Wer spielt mit?'));
+      await settle(t);
+      await t.enterText(find.byType(TextField), 'Lisa, Tim, tim');
+      await t.ensureVisible(button('Fertig'));
+      await t.tap(button('Fertig'));
+      await settle(t);
+      expect(button('Los geht’s'), findsNothing, reason: 'zwei Leute reichen nicht');
+      await t.tap(button('Mindestens 3 Leute'));
+      await settle(t);
+      await t.enterText(find.byType(TextField), 'Omar');
+      await t.ensureVisible(button('Fertig'));
+      await t.tap(button('Fertig'));
+      await settle(t);
+      expect(find.text('Lisa, Tim, Omar'), findsOneWidget);
+      await PlayerNames().initialize();
+      expect(PlayerNames().names, ['Lisa', 'Tim', 'Omar'], reason: 'bleibt gespeichert');
+      await t.tap(button('Los geht’s'));
+      await settle(t);
+      expect(find.byType(BluffScreen), findsOneWidget);
+    }
+  });
+
+  testWidgets('Bluff: herumgeben, zeigen, abstimmen, auflösen, mit 3 und 10 Leuten', (t) async {
+    for (final size in sizes.values) {
+      for (final n in [3, 10]) {
+        final g = BluffGame(
+          names: [for (var i = 0; i < n; i++) 'Maximilianus $i'],
+          ownWords: ['Weltmeisterschaftsfinale'],
+        );
+        await t.pumpWidget(const SizedBox());
+        await show(t, BluffScreen(game: g), size);
+        final (word, bluffer) = (g.word, g.bluffer);
+
+        Future<void> goRound() async {
+          for (var i = 0; i < n; i++) {
+            final next = button(i + 1 < n ? 'Weitergeben' : 'Alle haben geschaut');
+            expect(find.text(g.word), findsNothing, reason: 'verdeckt, bis jemand tippt');
+            expect(find.text('Du bluffst!'), findsNothing);
+            await t.tap(next);
+            await settle(t);
+            expect(find.text(g.players[i].name), findsOneWidget, reason: 'erst anschauen');
+            await t.tap(find.text('Antippen zum Anschauen'));
+            await settle(t);
+            final bluffs = g.players[i] == g.bluffer;
+            expect(find.text(g.word), bluffs ? findsNothing : findsOneWidget);
+            expect(find.text('Du bluffst!'), bluffs ? findsOneWidget : findsNothing);
+            expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
+            await t.tap(next);
+            await settle(t);
+          }
+        }
+
+        await goRound();
+        expect(find.text('${g.starter.name} fängt an'), findsOneWidget);
+        expect(find.text(word), findsNothing);
+        await t.tap(button('Alle waren dran'));
+        await settle(t);
+        await t.ensureVisible(find.text(bluffer.name));
+        await t.tap(find.text(bluffer.name));
+        await settle(t);
+        expect(find.text(word), findsNothing, reason: 'der Bluffer rät erst');
+        await t.tap(button('Wort zeigen'));
+        await settle(t);
+        expect(find.text(word), findsOneWidget);
+        await t.tap(button('Falsch geraten'));
+        await settle(t);
+        expect([for (final p in g.players) p.score], [for (final p in g.players) p == bluffer ? 0 : 1]);
+
+        await t.tap(button('Nächste Runde'));
+        await settle(t);
+        expect(find.text('Runde 2'), findsOneWidget);
+        await goRound();
+        await t.tap(button('Alle waren dran'));
+        await settle(t);
+        final before = g.bluffer.score;
+        await t.ensureVisible(button('Unentschieden'));
+        await t.tap(button('Unentschieden'));
+        await settle(t);
+        expect(find.text('Reingelegt!'), findsOneWidget);
+        expect(g.bluffer.score, before + 2);
+        await t.tap(button('Fertig'));
+        await settle(t);
+        expect(StatisticsService().getStatistics()['Bluff_games'], isNotNull);
+        await t.tap(button('Nochmal'));
+        await settle(t);
+        expect(find.text('Runde 1'), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('auf dem Start stehen genau drei Spiele, Wavelength ohne Felder', (t) async {
     await show(t);
     for (final m in GameMode.mixable) {
       expect(find.text(m.label), findsNothing);
@@ -428,7 +531,7 @@ void main() {
 
   // Ein Überlauf lässt den Test von selbst scheitern.
   sizes.forEach((name, size) {
-    for (final mode in GameMode.games) {
+    for (final mode in GameMode.games.where((m) => m != GameMode.bluff)) {
       testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
         await show(t, null, size);
         await t.tap(mode == GameMode.mix ? button('Spielen') : find.text(mode.label));

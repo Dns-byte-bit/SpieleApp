@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/words.dart';
+import '../game/bluff_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import '../services/own_words.dart';
+import '../services/player_names.dart';
 import '../services/settings_service.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'bluff_screen.dart';
 import 'play_screen.dart';
 import 'wavelength_screen.dart';
 
@@ -52,9 +55,25 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _editWords() async {
-    await showPantoSheet<void>(context, (_) => const _OwnWordsSheet());
+    await showPantoSheet<void>(context, (_) => _ownWordsSheet());
     if (mounted) setState(() {});
   }
+
+  Future<void> _editPlayers() async {
+    await showPantoSheet<void>(context, (_) => _playersSheet());
+    if (mounted) setState(() {});
+  }
+
+  bool get _bluff => _mode == GameMode.bluff;
+
+  void _startBluff() => Navigator.push(
+    context,
+    pantoRoute(
+      BluffScreen(
+        game: BluffGame(names: PlayerNames().names, ownWords: OwnWords().inGame),
+      ),
+    ),
+  );
 
   String get _ownWords {
     final n = OwnWords().words.length;
@@ -92,7 +111,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = _mode.on;
+    final fg = _mode.on, names = PlayerNames().names;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _mode.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -131,13 +150,30 @@ class _SetupScreenState extends State<SetupScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _teamGrid(fg),
-                        const SizedBox(height: 6),
-                        if (_mode.usesMap)
+                        if (_bluff && names.isNotEmpty)
+                          _row(fg, names.join(', '), 'Ändern', _editPlayers)
+                        else if (!_bluff) ...[
+                          _teamGrid(fg),
+                          const SizedBox(height: 6),
+                        ],
+                        if (_mode.usesMap || _bluff)
                           _row(fg, _ownWords, OwnWords().words.isEmpty ? 'Hinzufügen' : 'Bearbeiten', _editWords),
-                        _row(fg, _summary, 'Ändern', _adjust),
+                        if (!_bluff) _row(fg, _summary, 'Ändern', _adjust),
                         const SizedBox(height: 12),
-                        PillButton(label: 'Los geht’s', height: 76, fontSize: 25, onPressed: _start),
+                        if (_bluff && names.length < BluffGame.minPlayers)
+                          PillButton(
+                            label: names.isEmpty ? 'Wer spielt mit?' : 'Mindestens ${BluffGame.minPlayers} Leute',
+                            height: 76,
+                            fontSize: 25,
+                            onPressed: _editPlayers,
+                          )
+                        else
+                          PillButton(
+                            label: 'Los geht’s',
+                            height: 76,
+                            fontSize: 25,
+                            onPressed: _bluff ? _startBluff : _start,
+                          ),
                       ],
                     ),
                   ),
@@ -244,6 +280,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 child: Text(
                   text,
                   maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: pantoText(fontSize: 18, fontWeight: FontWeight.w700, color: fg, height: 1.15),
                 ),
               ),
@@ -355,16 +392,74 @@ class _RenameSheetState extends State<_RenameSheet> {
   );
 }
 
-/// Freunde, Insider, Orte: Wörter, die nur diese Gruppe kennt.
-class _OwnWordsSheet extends StatefulWidget {
-  const _OwnWordsSheet();
+/// Bogen mit Eingabefeld und den Einträgen darunter. Antippen entfernt.
+class _ListSheet extends StatefulWidget {
+  const _ListSheet({
+    required this.title,
+    required this.hint,
+    required this.example,
+    required this.full,
+    required this.max,
+    required this.items,
+    required this.add,
+    required this.remove,
+    this.footer,
+  });
+
+  final String title;
+  final String hint;
+  final String example;
+
+  /// Steht statt [hint] da, wenn [max] erreicht ist.
+  final String full;
+  final int max;
+  final List<String> Function() items;
+  final void Function(String) add;
+  final void Function(String) remove;
+  final Widget Function(StateSetter)? footer;
 
   @override
-  State<_OwnWordsSheet> createState() => _OwnWordsSheetState();
+  State<_ListSheet> createState() => _ListSheetState();
 }
 
-class _OwnWordsSheetState extends State<_OwnWordsSheet> {
-  final _store = OwnWords();
+/// Freunde, Insider, Orte: Wörter, die nur diese Gruppe kennt.
+Widget _ownWordsSheet() => _ListSheet(
+  title: 'Eigene Wörter',
+  hint: 'Freunde, Lehrer, Insider: alles, was nur ihr kennt.',
+  example: 'Zum Beispiel Oma Erika',
+  full: 'Mehr als ${OwnWords.maxWords} Wörter gehen nicht.',
+  max: OwnWords.maxWords,
+  items: () => OwnWords().words,
+  add: OwnWords().add,
+  remove: OwnWords().remove,
+  footer: (setState) => SwitchListTile.adaptive(
+    contentPadding: EdgeInsets.zero,
+    value: OwnWords().active,
+    activeThumbColor: Colors.white,
+    activeTrackColor: PantoColors.ink,
+    hoverColor: Colors.transparent,
+    onChanged: (v) => setState(() {
+      OwnWords().setActive(v);
+    }),
+    title: Text(
+      'Im Spiel dabei',
+      style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
+    ),
+  ),
+);
+
+Widget _playersSheet() => _ListSheet(
+  title: 'Wer spielt mit?',
+  hint: '${BluffGame.minPlayers} bis ${BluffGame.maxPlayers} Leute, so wie ihr sitzt.',
+  example: 'Name',
+  full: 'Mehr als ${BluffGame.maxPlayers} Leute gehen nicht.',
+  max: BluffGame.maxPlayers,
+  items: () => PlayerNames().names,
+  add: PlayerNames().add,
+  remove: PlayerNames().remove,
+);
+
+class _ListSheetState extends State<_ListSheet> {
   final _c = TextEditingController();
   final _focus = FocusNode();
 
@@ -376,7 +471,7 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
   }
 
   void _add() {
-    _store.add(_c.text);
+    widget.add(_c.text);
     _c.clear();
     _focus.requestFocus();
     setState(() {});
@@ -384,32 +479,27 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
 
   void _done() {
     // Ein Wort, das noch im Feld steht, soll nicht verloren gehen.
-    _store.add(_c.text);
+    widget.add(_c.text);
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final full = _store.words.length >= OwnWords.maxWords;
+    final items = widget.items(), full = items.length >= widget.max;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Eigene Wörter',
+          widget.title,
           style: pantoText(fontSize: 28, fontWeight: FontWeight.w900, color: PantoColors.ink),
         ),
         const SizedBox(height: 4),
-        Text(
-          full
-              ? 'Mehr als ${OwnWords.maxWords} Wörter gehen nicht.'
-              : 'Freunde, Lehrer, Insider: alles, was nur ihr kennt.',
-          style: pantoText(color: PantoColors.muted),
-        ),
+        Text(full ? widget.full : widget.hint, style: pantoText(color: PantoColors.muted)),
         const SizedBox(height: 16),
         TextField(
           controller: _c,
           focusNode: _focus,
-          autofocus: _store.words.isEmpty,
+          autofocus: items.isEmpty,
           enabled: !full,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
@@ -417,7 +507,7 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
           onEditingComplete: _add,
           style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
           decoration: InputDecoration(
-            hintText: 'Zum Beispiel Oma Erika',
+            hintText: widget.example,
             hintStyle: pantoText(fontSize: 20, color: PantoColors.muted),
             filled: true,
             fillColor: PantoColors.mist,
@@ -434,13 +524,13 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
             ),
           ),
         ),
-        if (_store.words.isNotEmpty) ...[
+        if (items.isNotEmpty) ...[
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final w in _store.words)
+              for (final w in items)
                 Semantics(
                   button: true,
                   label: '$w entfernen',
@@ -451,7 +541,7 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(24),
                       onTap: () => setState(() {
-                        _store.remove(w);
+                        widget.remove(w);
                       }),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -474,21 +564,7 @@ class _OwnWordsSheetState extends State<_OwnWordsSheet> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            value: _store.active,
-            activeThumbColor: Colors.white,
-            activeTrackColor: PantoColors.ink,
-            hoverColor: Colors.transparent,
-            onChanged: (v) => setState(() {
-              _store.setActive(v);
-            }),
-            title: Text(
-              'Im Spiel dabei',
-              style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
-            ),
-          ),
+          if (widget.footer case final footer?) ...[const SizedBox(height: 8), footer(setState)],
         ],
         const SizedBox(height: 16),
         PillButton.ink(label: 'Fertig', onPressed: _done),

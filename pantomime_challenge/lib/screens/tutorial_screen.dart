@@ -5,7 +5,7 @@ import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-/// So geht’s: beide Spiele auf einer Seite.
+/// So geht’s: alle Spiele auf einer Seite.
 class TutorialScreen extends StatelessWidget {
   const TutorialScreen({super.key});
 
@@ -49,6 +49,18 @@ class TutorialScreen extends StatelessWidget {
                   'Sie stellt den Zeiger heimlich dorthin, wo das für sie liegt, und tippt auf „Verdecken“.',
                   'Ihr Team sieht den Begriff und stellt den Zeiger ein. Je näher, desto mehr Punkte, höchstens 3.',
                   'Nach der letzten Runde gewinnt das Team mit den meisten Punkten.',
+                ],
+              ),
+              const SizedBox(height: 16),
+              const _Rules(
+                mode: GameMode.bluff,
+                title: 'Bluff',
+                steps: [
+                  'Das Handy geht herum. Alle sehen dasselbe Wort, nur eine Person sieht: „Du bluffst!“',
+                  'Legt das Handy weg. Reihum macht jeder etwas zum Wort: eine Bewegung, ein Geräusch oder ein Wort. Jeder etwas anderes.',
+                  'Zeig genug, damit man dir glaubt, aber verrate das Wort nicht. Wer blufft, tut so, als wüsste er es.',
+                  'Zählt „3, 2, 1“ und zeigt alle gleichzeitig auf eine Person.',
+                  'Nicht erwischt: 2 Punkte fürs Bluffen. Erwischt, aber das Wort erraten: 1 Punkt. Sonst bekommen alle anderen 1 Punkt.',
                 ],
               ),
             ],

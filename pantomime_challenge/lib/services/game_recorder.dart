@@ -1,3 +1,4 @@
+import '../game/bluff_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import 'statistics_service.dart';
@@ -11,6 +12,7 @@ String statisticsKey(GameMode mode) => switch (mode) {
   GameMode.explain => 'Erklaeren',
   GameMode.taboo => 'Tabu',
   GameMode.sound => 'Geraeusche',
+  GameMode.bluff => 'Bluff',
 };
 
 /// Hält ein beendetes Spiel in Statistik und Erfolgen fest.
@@ -25,19 +27,35 @@ Future<void> recordGame(Game game) async {
     players: game.teams.length,
   );
   final data = stats.getStatistics();
-  final total = data['total_games'] as int? ?? 0;
-  final earned = {
-    'first_game': true,
-    'ten_games': total >= 10,
-    'fifty_games': total >= 50,
+  await _earn({
+    ..._played(),
     'high_score': map && best >= 20,
     'perfect_round': map && game.bestTurn >= 10,
     'speed_demon': map && s.seconds <= 30 && game.bestTurn >= 5,
     'bullseye': !map && game.bestTurn == wavelengthZones.first.$1,
     'team_player': game.teams.length >= 4,
     'charade_master': (data['CharadeMaster_games'] as int? ?? 0) >= 10,
-  };
+  });
+}
+
+/// Dasselbe für Bluff. Eine Runde dauert etwa drei Minuten.
+Future<void> recordBluff(BluffGame game) async {
+  await StatisticsService().addGameStatistic(
+    gameMode: statisticsKey(GameMode.bluff),
+    score: game.ranking.first.score,
+    duration: 180 * game.round,
+    players: game.players.length,
+  );
+  await _earn(_played());
+}
+
+Map<String, bool> _played() {
+  final total = StatisticsService().getStatistics()['total_games'] as int? ?? 0;
+  return {'first_game': true, 'ten_games': total >= 10, 'fifty_games': total >= 50};
+}
+
+Future<void> _earn(Map<String, bool> earned) async {
   for (final e in earned.entries) {
-    if (e.value) await stats.addAchievement(e.key);
+    if (e.value) await StatisticsService().addAchievement(e.key);
   }
 }

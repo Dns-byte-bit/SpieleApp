@@ -395,35 +395,35 @@ void main() {
           for (final p in g.players) {
             final next = button(p == g.players.last ? 'Alle haben geschaut' : 'Weitergeben');
             expect(find.text(p.name), findsOneWidget);
-            expect(find.text(g.word), findsNothing, reason: 'verdeckt');
-            expect(find.text('???'), findsNothing, reason: 'verdeckt');
+            expect(find.text(g.wordOf(p)), findsNothing, reason: 'verdeckt');
             await t.tap(next);
             await settle(t);
             expect(find.text(p.name), findsOneWidget, reason: 'erst anschauen');
             await tap(find.text('Antippen zum Anschauen'));
-            expect(find.text(g.word), p == g.clueless ? findsNothing : findsOneWidget);
-            expect(find.text('???'), p == g.clueless ? findsOneWidget : findsNothing);
+            expect(find.text(g.wordOf(p)), findsOneWidget);
             expect(overflow(), 0);
             await tap(next);
           }
         }
 
-        // Wort gefallen, richtig getippt.
+        // Jemand ruft bei der ersten Frage, richtig getippt.
         await deal();
         expect(find.text(g.word), findsNothing, reason: 'auf dem Tisch steht es nicht');
         expect(overflow(), 0);
-        final q = g.question;
-        await tap(find.text('Andere Frage'));
-        expect(g.question, isNot(q));
-        await tap(button('PANTO! Wort gefallen'));
-        await tap(find.text(g.clueless.name));
-        expect(find.text('Erwischt! Es war ${g.clueless.name}'), findsOneWidget);
+        await tap(button('PANTO! Ich weiß, wer es ist'));
+        await tap(find.text(g.odd.name));
+        expect(find.text('Erwischt! Es war ${g.odd.name}'), findsOneWidget);
         expect(g.players.where((p) => p.score == 1), hasLength(n - 1));
 
-        // Vorher abgestimmt, keiner einig.
+        // Alle drei Fragen, keiner einig.
         await tap(button('Nächste Runde'));
         await deal();
-        final hidden = g.clueless, before = hidden.score;
+        final hidden = g.odd, before = hidden.score;
+        for (final q in g.questions) {
+          expect(find.text(q), findsOneWidget);
+          expect(overflow(), 0);
+          if (q != g.questions.last) await tap(button('Nächste Frage'));
+        }
         await tap(button('Jetzt abstimmen'));
         await tap(button('Wir sind uns nicht einig'));
         expect(find.text('Reingelegt! Es war ${hidden.name}'), findsOneWidget);
@@ -434,34 +434,6 @@ void main() {
         expect(find.text('Runde 1'), findsOneWidget);
       }
     }
-  });
-
-  testWidgets('Sag es nicht: Die Uhr läuft, hält bei Pause an und endet bei der Abstimmung', (t) async {
-    final g = HushGame(names: ['Lisa', 'Tim', 'Omar']);
-    await show(t, HushScreen(game: g), sizes.values.first);
-    for (final p in g.players) {
-      await t.tap(find.text('Antippen zum Anschauen'));
-      await settle(t);
-      await t.tap(button(p == g.players.last ? 'Alle haben geschaut' : 'Weitergeben'));
-      await settle(t);
-    }
-    await t.pump(const Duration(seconds: 30));
-    String clock() =>
-        t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').firstWhere(RegExp(r'^\d:\d\d$').hasMatch);
-    final before = clock();
-    expect(before, startsWith('1:'));
-    await t.tap(find.byIcon(Icons.pause_rounded));
-    await settle(t);
-    await t.pump(const Duration(seconds: 200));
-    expect(clock(), before, reason: 'steht während der Pause');
-    await t.tap(find.text('Weiterspielen'));
-    await settle(t);
-    for (var i = 0; i < 120; i++) {
-      await t.pump(const Duration(seconds: 1));
-    }
-    await settle(t);
-    expect(find.text('Wer kannte das Wort nicht?'), findsOneWidget);
-    expect(find.textContaining('Vorsicht'), findsNothing, reason: 'niemand hat es gesagt');
   });
 
   testWidgets('Pokerface: schauen, weitergeben, PANTO, Herzen, bis zum Sieger, mit 2, 3 und 10 Leuten', (t) async {

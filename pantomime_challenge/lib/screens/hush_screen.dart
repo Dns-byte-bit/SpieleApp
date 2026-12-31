@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../game/game_mode.dart';
@@ -15,8 +13,8 @@ import '../utils/vibration_helper.dart';
 
 enum _Step { deal, talk, vote, result, end }
 
-/// „Sag es nicht!“: Handy herumgeben, zwei Minuten fragen und antworten, dann
-/// auf den zeigen, der das verbotene Wort nicht kannte.
+/// „Sag es nicht!“: Handy herumgeben, reihum auf drei Fragen antworten, dann auf
+/// den zeigen, der ein anderes Wort hatte.
 class HushScreen extends StatefulWidget {
   const HushScreen({super.key, required this.game});
 
@@ -33,30 +31,13 @@ class _HushScreenState extends State<HushScreen> {
   int _holder = 0;
   bool _open = false, _seen = false;
 
-  Timer? _clock;
-  int _left = HushGame.seconds;
-
-  /// Das Wort ist gefallen, sonst war die Zeit um.
-  bool _slipped = false;
-
   HushGame get game => widget.game;
   static const _fg = Colors.white;
 
   bool get _small => MediaQuery.sizeOf(context).height < 700;
 
-  @override
-  void dispose() {
-    _clock?.cancel();
-    super.dispose();
-  }
-
   Future<void> _leave() async {
-    _clock?.cancel();
-    if (await confirmLeave(context)) {
-      if (mounted) Navigator.pop(context);
-    } else if (mounted && _step == _Step.talk) {
-      _run();
-    }
+    if (await confirmLeave(context) && mounted) Navigator.pop(context);
   }
 
   void _restart() => setState(() {
@@ -79,36 +60,17 @@ class _HushScreenState extends State<HushScreen> {
       _open = _seen = false;
       if (last) {
         _step = _Step.talk;
-        _left = HushGame.seconds;
       } else {
         _holder++;
       }
     });
-    if (!last) return;
-    SoundHelper.play(Sfx.start);
-    _run();
+    if (last) SoundHelper.play(Sfx.start);
   }
 
-  void _run() {
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      final left = _left - 1;
-      if (left > 0) {
-        if (left <= 5) SoundHelper.play(Sfx.tick);
-        setState(() => _left = left);
-      } else {
-        SoundHelper.play(Sfx.timeup);
-        _vote(slipped: false);
-      }
-    });
-  }
-
-  void _vote({required bool slipped}) {
-    _clock?.cancel();
+  void _vote() {
+    SoundHelper.play(Sfx.right);
     VibrationHelper.mediumImpact();
-    setState(() {
-      _slipped = slipped;
-      _step = _Step.vote;
-    });
+    setState(() => _step = _Step.vote);
   }
 
   void _accuse(HushPlayer? p) {
@@ -138,7 +100,7 @@ class _HushScreenState extends State<HushScreen> {
   Widget build(BuildContext context) => SoloFrame(
     color: GameMode.hush.color,
     title: _step == _Step.end ? null : 'Runde ${game.round}',
-    step: (_step, _holder),
+    step: (_step, _holder, game.questionNumber),
     onLeave: _leave,
     onRefresh: _step == _Step.deal ? _restart : null,
     refreshLabel: 'Neues Wort',
@@ -157,12 +119,12 @@ class _HushScreenState extends State<HushScreen> {
       _button(_holder == game.players.length - 1 ? 'Alle haben geschaut' : 'Weitergeben', _seen ? _pass : null),
     ],
     _Step.talk => [
-      _button('PANTO! Wort gefallen', () {
-        SoundHelper.play(Sfx.right);
-        _vote(slipped: true);
-      }),
+      _button(
+        game.lastQuestion ? 'Jetzt abstimmen' : 'Nächste Frage',
+        game.lastQuestion ? _vote : () => setState(game.nextQuestion),
+      ),
       const SizedBox(height: 10),
-      _quiet('Jetzt abstimmen', () => _vote(slipped: false)),
+      if (game.lastQuestion) const SizedBox(height: 60) else _quiet('PANTO! Ich weiß, wer es ist', _vote),
     ],
     _Step.vote => [_quiet('Wir sind uns nicht einig', () => _accuse(null))],
     _Step.result => [_button('Nächste Runde', _next), const SizedBox(height: 10), _quiet('Fertig', _finish)],
@@ -194,38 +156,17 @@ class _HushScreenState extends State<HushScreen> {
   List<Widget> _body() => switch (_step) {
     _Step.deal => _deal(),
     _Step.talk => [
-      _text('${game.starter.name} fragt zuerst:'),
-      _title(game.question, height: _small ? 110 : 170, max: 44),
-      Semantics(
-        button: true,
-        child: InkWell(
-          onTap: () => setState(game.nextQuestion),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Text(
-              'Andere Frage',
-              style: pantoText(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: _fg,
-              ).copyWith(decoration: TextDecoration.underline, decorationColor: _fg),
-            ),
-          ),
-        ),
-      ),
-      SizedBox(height: _small ? 2 : 20),
-      _title('${_left ~/ 60}:${'${_left % 60}'.padLeft(2, '0')}', height: _small ? 52 : 90, max: _small ? 48 : 80),
-      SizedBox(height: _small ? 4 : 20),
-      _text('Wer antwortet, fragt den Nächsten, egal was. Wer das Wort hört, ruft „PANTO!“'),
+      _text('Frage ${game.questionNumber} von ${game.questions.length}'),
+      _title(game.question, height: _small ? 130 : 190, max: 48),
+      SizedBox(height: _small ? 8 : 20),
+      _face(game.starter, size: _small ? 72 : 110),
+      const SizedBox(height: 8),
+      _text('${game.starter.name} fängt an. Reihum sagt jeder ein Wort, und zwar jeder ein anderes.'),
     ],
     _Step.vote => [
-      _title('Wer kannte das Wort nicht?', height: _small ? 80 : 110),
+      _title('Wer hat ein anderes Wort?', height: _small ? 80 : 110),
       const SizedBox(height: 4),
-      _text(
-        _slipped
-            ? 'Vorsicht, jeder kann sich verplappern. Bei drei zeigen alle auf jemanden.'
-            : 'Bei drei zeigen alle auf jemanden.',
-      ),
+      _text('Redet darüber. Bei drei zeigen alle auf jemanden.'),
       const SizedBox(height: 18),
       HeadGrid(
         people: [for (final p in game.players) (p.name, p.look)],
@@ -234,19 +175,19 @@ class _HushScreenState extends State<HushScreen> {
       ),
     ],
     _Step.result => [
-      _face(game.clueless, size: _small ? 80 : 130, mood: game.found ? Mood.shock : Mood.happy, masked: true),
+      _face(game.odd, size: _small ? 80 : 130, mood: game.found ? Mood.shock : Mood.happy, masked: true),
       const SizedBox(height: 6),
       _title(
-        game.found ? 'Erwischt! Es war ${game.clueless.name}' : 'Reingelegt! Es war ${game.clueless.name}',
+        game.found ? 'Erwischt! Es war ${game.odd.name}' : 'Reingelegt! Es war ${game.odd.name}',
         height: _small ? 80 : 110,
       ),
       const SizedBox(height: 4),
-      _text('Verboten war „${game.word}“.'),
+      _text('Verboten war „${game.word}“, bei ${game.odd.name} „${game.oddWord}“.'),
       const SizedBox(height: 4),
       _text(
         game.found
             ? 'Alle anderen bekommen ${HushGame.foundPoints} Punkt.'
-            : '${game.clueless.name} bekommt ${HushGame.hiddenPoints} Punkte.',
+            : '${game.odd.name} bekommt ${HushGame.hiddenPoints} Punkte.',
       ),
       const SizedBox(height: 14),
       _scores(),
@@ -272,7 +213,7 @@ class _HushScreenState extends State<HushScreen> {
   };
 
   List<Widget> _deal() {
-    final p = game.players[_holder], clueless = p == game.clueless;
+    final p = game.players[_holder];
     return [
       _title(p.name, height: _small ? 60 : 72),
       SizedBox(height: _small ? 4 : 8),
@@ -286,11 +227,11 @@ class _HushScreenState extends State<HushScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _note(clueless ? 'Du kennst das Wort nicht' : 'Sag nicht'),
+            _note('Sag auf keinen Fall'),
             Expanded(
-              child: Center(child: BigWord(clueless ? '???' : game.word, max: _small ? 44 : 64)),
+              child: Center(child: BigWord(game.wordOf(p), max: _small ? 44 : 64)),
             ),
-            _note(clueless ? 'Lass dir nichts anmerken.' : 'Einer kennt es nicht. Finde ihn!'),
+            _note('Einer hat ein anderes Wort.'),
           ],
         ),
       ),

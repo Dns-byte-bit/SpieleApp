@@ -376,6 +376,20 @@ class _ModePage extends StatelessWidget {
               mode.tagline,
               style: pantoText(fontSize: 19, fontWeight: FontWeight.w700, color: mode.on),
             ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.groups_rounded, size: 24, color: mode.on),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(mode.people, style: pantoText(fontSize: 17, color: mode.on)),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

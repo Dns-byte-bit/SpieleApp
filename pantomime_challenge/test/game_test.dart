@@ -19,32 +19,52 @@ Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2
 );
 
 void main() {
-  test('Sag es nicht: Wörter wechseln, jeder kann der Ahnungslose sein, Punkte stimmen', () {
-    expect(hushWords.toSet(), hasLength(hushWords.length));
-    expect(hushQuestions.toSet(), hasLength(hushQuestions.length));
-    expect(hushQuestions.every((q) => q.endsWith('?')), isTrue);
+  test('Sag es nicht: Paare und Fragen sind sauber', () {
+    final words = [
+      for (final (a, b, _) in hushPairs) ...[a, b],
+    ];
+    final questions = [for (final (_, _, q) in hushPairs) ...q];
+    expect(words.toSet(), hasLength(words.length));
+    expect(questions.toSet(), hasLength(questions.length));
+    for (final (a, b, q) in hushPairs) {
+      expect(q, hasLength(3), reason: a);
+      for (final text in q) {
+        expect(text, endsWith('?'));
+        final parts = text.toLowerCase().split(RegExp(r'[^a-zäöüß]+'));
+        expect(parts.any((p) => p == a.toLowerCase() || p == b.toLowerCase()), isFalse, reason: '$a/$b: $text');
+      }
+    }
+  });
+
+  test('Sag es nicht: genau einer hat ein anderes Wort, Punkte stimmen', () {
     for (final n in [3, 5, 10]) {
       final r = Random(n);
       final g = HushGame(names: [for (var i = 0; i < n; i++) 'P$i'], random: r);
-      final words = <String>{}, clueless = <HushPlayer>{}, starters = <HushPlayer>{};
+      final words = <String>{}, odd = <HushPlayer>{};
       var expected = {for (final p in g.players) p: 0};
-      for (var i = 0; i < hushWords.length; i++) {
-        words.add(g.word);
-        clueless.add(g.clueless);
-        starters.add(g.starter);
+      for (var i = 0; i < hushPairs.length; i++) {
+        words.addAll([g.word, g.oddWord]);
+        odd.add(g.odd);
+        expect(g.players.where((p) => g.wordOf(p) == g.word), hasLength(n - 1));
+        final starters = {g.starter};
+        while (!g.lastQuestion) {
+          g.nextQuestion();
+          starters.add(g.starter);
+        }
+        expect(starters, hasLength(3), reason: 'jede Frage fängt ein anderer an');
         final accused = i % 4 == 0 ? null : g.players[r.nextInt(n)];
         g.accuse(accused);
-        expect(g.found, accused == g.clueless);
+        expect(g.found, accused == g.odd);
         expected = {
           for (final MapEntry(key: p, value: v) in expected.entries)
-            p: v + (g.found ? (p == g.clueless ? 0 : 1) : (p == g.clueless ? 2 : 0)),
+            p: v + (g.found ? (p == g.odd ? 0 : 1) : (p == g.odd ? 2 : 0)),
         };
         expect({for (final p in g.players) p: p.score}, expected);
         g.nextRound();
-        expect(g.accused, isNull);
+        expect((g.accused, g.questionNumber), (null, 1));
       }
-      expect(words, hasLength(hushWords.length), reason: 'nichts doppelt, bis alles dran war');
-      expect((clueless.length, starters.length), (n, n));
+      expect(words, hasLength(hushPairs.length * 2), reason: 'nichts doppelt, bis alles dran war');
+      expect(odd, hasLength(n));
       expect(g.winners.every((p) => p.score == g.ranking.first.score), isTrue);
       expect(g.again().players.every((p) => p.score == 0), isTrue);
     }

@@ -51,13 +51,13 @@ Future<void> recordPokerface(PokerfaceGame game) async {
   await _earn(_played());
 }
 
-/// Dasselbe für „Sag es nicht!“. Mit Herumgeben dauert eine Runde etwa drei
+/// Dasselbe für „Sag es nicht!“. Mit Herumgeben dauert eine Runde etwa zwei
 /// Minuten.
 Future<void> recordHush(HushGame game) async {
   await StatisticsService().addGameStatistic(
     gameMode: statisticsKey(GameMode.hush),
     score: game.ranking.first.score,
-    duration: 180 * game.round,
+    duration: 120 * game.round,
     players: game.players.length,
   );
   await _earn(_played());

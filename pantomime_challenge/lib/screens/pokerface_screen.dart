@@ -5,6 +5,7 @@ import '../game/pokerface_game.dart';
 import '../services/game_recorder.dart';
 import '../ui/head.dart';
 import '../ui/prop.dart';
+import '../ui/solo.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../utils/sound_helper.dart';
@@ -103,62 +104,20 @@ class _PokerfaceScreenState extends State<PokerfaceScreen> {
   ];
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: _step == _Step.end,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _leave();
-    },
-    child: Scaffold(
-      body: Stage(
-        color: GameMode.pokerface.color,
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: Column(
-                  children: [
-                    if (_step != _Step.end) _bar(),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => SingleChildScrollView(
-                          key: ValueKey((_step, game.current)),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: box.maxHeight),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: _body()),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ..._buttons(),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _bar() => Row(
-    children: [
-      RoundIcon(Icons.pause_rounded, label: 'Pause', onPressed: _leave),
-      Expanded(child: _text('Runde ${game.round}')),
-      if (_step == _Step.turn)
-        RoundIcon(
-          Icons.refresh_rounded,
-          label: 'Neue Zahl',
-          onPressed: () => setState(() {
+  Widget build(BuildContext context) => SoloFrame(
+    color: GameMode.pokerface.color,
+    title: _step == _Step.end ? null : 'Runde ${game.round}',
+    step: (_step, game.current),
+    onLeave: _leave,
+    onRefresh: _step == _Step.turn
+        ? () => setState(() {
             game.draw();
             _open = _seen = false;
-          }),
-        )
-      else
-        const SizedBox(width: 48),
-    ],
+          })
+        : null,
+    refreshLabel: 'Neue Zahl',
+    buttons: _buttons(),
+    children: _body(),
   );
 
   Widget _button(String label, VoidCallback? onPressed) =>
@@ -252,7 +211,6 @@ class _PokerfaceScreenState extends State<PokerfaceScreen> {
   /// Die Karte sieht bei jeder Zahl gleich aus, nur die Zahl ändert sich.
   List<Widget> _turn() {
     final p = game.current;
-    final head = _small ? 92.0 : 170.0, peek = head * .74;
     return [
       _title(p.name, height: _small ? 60 : 72),
       _HeartRow(p.hearts, size: 24),
@@ -265,48 +223,12 @@ class _PokerfaceScreenState extends State<PokerfaceScreen> {
             : 'Sag laut mehr als ${game.previous!.player.name}. Lügen ist erlaubt.',
       ),
       SizedBox(height: _small ? 2 : 8),
-      SizedBox(
-        height: peek,
-        child: OverflowBox(
-          alignment: Alignment.topCenter,
-          maxHeight: head,
-          child: Head(p.look, size: head, disc: false),
-        ),
-      ),
-      Semantics(
-        button: true,
-        hint: _open ? 'Zudecken' : null,
-        child: Material(
-          color: PantoColors.paper,
-          borderRadius: BorderRadius.circular(32),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(32),
-            onTap: _flip,
-            child: SizedBox(
-              height: _small ? 112 : 210,
-              width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Center(
-                  child: _open
-                      ? BigWord('${game.number}', max: _small ? 84 : 160)
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.touch_app_rounded, size: 44, color: PantoColors.ink),
-                            const SizedBox(height: 8),
-                            Text(
-                              _seen ? 'Nochmal anschauen' : 'Antippen zum Anschauen',
-                              textAlign: TextAlign.center,
-                              style: pantoText(fontSize: 20, fontWeight: FontWeight.w700, color: PantoColors.ink),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      PeekCard(
+        look: p.look,
+        open: _open,
+        seen: _seen,
+        onTap: _flip,
+        child: BigWord('${game.number}', max: _small ? 84 : 160),
       ),
     ];
   }

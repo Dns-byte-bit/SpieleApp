@@ -42,6 +42,18 @@ class TutorialScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const _Rules(
+                mode: GameMode.hush,
+                title: 'Sag es nicht!',
+                steps: [
+                  'Das Handy geht herum. Alle sehen das verbotene Wort, nur einer nicht. Er weiß, dass er es nicht kennt.',
+                  'Fragt euch gegenseitig, egal was. Wer antwortet, fragt den Nächsten. Das Wort darf niemand sagen.',
+                  'Stellt Fragen, bei denen es leicht herausrutscht. Aber nicht zu deutlich, sonst errät der eine es.',
+                  'Fällt das Wort, ruft „PANTO!“. Nach zwei Minuten ist sonst auch Schluss.',
+                  'Alle zeigen auf den, der es nicht kannte. Erwischt: alle anderen 1 Punkt. Sonst 2 Punkte für ihn.',
+                ],
+              ),
+              const SizedBox(height: 16),
+              const _Rules(
                 mode: GameMode.wavelength,
                 title: 'Wavelength',
                 steps: [

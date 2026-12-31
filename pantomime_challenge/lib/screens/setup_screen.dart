@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/words.dart';
-import '../game/pokerface_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
+import '../game/hush_game.dart';
+import '../game/pokerface_game.dart';
 import '../services/own_words.dart';
 import '../services/player_names.dart';
 import '../services/settings_service.dart';
@@ -12,6 +13,7 @@ import '../ui/head.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'hush_screen.dart';
 import 'look_sheet.dart';
 import 'pokerface_screen.dart';
 import 'play_screen.dart';
@@ -68,23 +70,30 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _editPlayers() async {
-    await showPantoSheet<void>(context, (_) => _playersSheet());
+    await showPantoSheet<void>(context, (_) => _playersSheet(_min));
     if (mounted) setState(() {});
   }
 
-  bool get _solo => _mode == GameMode.pokerface;
+  bool get _solo => _mode.solo;
 
-  void _startPokerface() => Navigator.push(
-    context,
-    pantoRoute(
-      PokerfaceScreen(
-        game: PokerfaceGame(
-          names: PlayerNames().names,
-          looks: {for (final n in PlayerNames().names) n: PlayerNames().lookOf(n)},
-        ),
+  int get _min => _mode == GameMode.hush ? HushGame.minPlayers : PokerfaceGame.minPlayers;
+
+  void _startSolo() {
+    final names = PlayerNames().names;
+    final looks = {for (final n in names) n: PlayerNames().lookOf(n)};
+    Navigator.push(
+      context,
+      pantoRoute(
+        _mode == GameMode.hush
+            ? HushScreen(
+                game: HushGame(names: names, looks: looks),
+              )
+            : PokerfaceScreen(
+                game: PokerfaceGame(names: names, looks: looks),
+              ),
       ),
-    ),
-  );
+    );
+  }
 
   String get _ownWords {
     final n = OwnWords().words.length;
@@ -171,9 +180,9 @@ class _SetupScreenState extends State<SetupScreen> {
                           _row(fg, _ownWords, OwnWords().words.isEmpty ? 'Hinzufügen' : 'Bearbeiten', _editWords),
                         if (!_solo) _row(fg, _summary, 'Ändern', _adjust),
                         const SizedBox(height: 12),
-                        if (_solo && names.length < PokerfaceGame.minPlayers)
+                        if (_solo && names.length < _min)
                           PillButton(
-                            label: names.isEmpty ? 'Wer spielt mit?' : 'Mindestens ${PokerfaceGame.minPlayers} Leute',
+                            label: names.isEmpty ? 'Wer spielt mit?' : 'Mindestens $_min Leute',
                             height: 76,
                             fontSize: 25,
                             onPressed: _editPlayers,
@@ -183,7 +192,7 @@ class _SetupScreenState extends State<SetupScreen> {
                             label: 'Los geht’s',
                             height: 76,
                             fontSize: 25,
-                            onPressed: _solo ? _startPokerface : _start,
+                            onPressed: _solo ? _startSolo : _start,
                           ),
                       ],
                     ),
@@ -489,9 +498,9 @@ Widget _ownWordsSheet() => _ListSheet(
   ),
 );
 
-Widget _playersSheet() => _ListSheet(
+Widget _playersSheet(int min) => _ListSheet(
   title: 'Wer spielt mit?',
-  hint: '${PokerfaceGame.minPlayers} bis ${PokerfaceGame.maxPlayers} Leute, so wie ihr sitzt.',
+  hint: '$min bis ${PokerfaceGame.maxPlayers} Leute, so wie ihr sitzt.',
   filledHint: 'Tipp auf einen Kopf und gestalte ihn.',
   example: 'Name',
   full: 'Mehr als ${PokerfaceGame.maxPlayers} Leute gehen nicht.',

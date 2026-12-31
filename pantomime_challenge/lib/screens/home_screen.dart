@@ -99,8 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
                     child: Row(
                       children: [
+                        Expanded(child: _GameCard(GameMode.hush, 'Psst!', onTap: _open)),
+                        const SizedBox(width: 10),
                         Expanded(child: _GameCard(GameMode.wavelength, 'Skala raten', onTap: _open)),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(child: _GameCard(GameMode.pokerface, 'Wer lügt?', onTap: _open)),
                       ],
                     ),
@@ -199,14 +201,14 @@ class _GameCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         onTap: () => onTap(mode),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
           child: Column(
             children: [
               IgnorePointer(child: Prop(mode.name, size: 58)),
               const SizedBox(height: 4),
               for (final (text, size, weight) in [
-                (mode.label, 21.0, FontWeight.w700),
-                (subtitle, 15.0, FontWeight.w500),
+                (mode.label, 16.5, FontWeight.w700),
+                (subtitle, 14.0, FontWeight.w500),
               ])
                 SizedBox(
                   height: size * 1.25,

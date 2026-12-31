@@ -24,7 +24,7 @@ FONT, OUT, NAMES = args[0], args[1], args[2:]
 
 COLORS = {
     'pantomime': '2F62FF', 'draw': 'F0408C', 'explain': '17A866', 'taboo': '7A35E0',
-    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'pokerface': '2F2C78', 'home': 'FF5420', 'neutral': 'DDDDE6',
+    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'pokerface': '2F2C78', 'hush': '0B7F86', 'home': 'FF5420', 'neutral': 'DDDDE6',
 }
 
 
@@ -260,6 +260,19 @@ def mask(base):
     return out + [puff(join(smile), .02, 3, k)]
 
 
+def hush(base):
+    w, k, tape = WHITE(), INK(), mat(lin('FF5420'))
+    out = [puff(ball(1.18, (0, 0, 0), (1, .42, 1.12)), .035, 6, w)]
+    for s in (-1, 1):
+        out.append(puff(ball(.2, (s * .44, -.46, .38), (.85, .5, 1.25)), .02, 2, k))
+        out.append(puff(ball(.06, (s * .44 - .05, -.57, .48), (1, .5, 1)), .015, 1, w))
+        # Pflaster über Kreuz auf dem Mund
+        a, b = (-.6, -.34, -.38 - s * .27), (.6, -.34, -.38 + s * .27)
+        mid = (0, -.52 - (.03 if s > 0 else 0), -.38)
+        out.append(puff(join(rod(a, mid, .15) + rod(mid, b, .15)), .025, 8, tape))
+    return out
+
+
 # Name: (Bauplan, Farbe, Neigung, Größe)
 OBJECTS = {
     'pantomime': (glove, 'pantomime', (.1, .25, .15), 1.12),
@@ -270,6 +283,7 @@ OBJECTS = {
     'mix': (dice, 'mix', (0, 0, 0), 1.02),
     'wavelength': (dial, 'wavelength', (.12, -.12, .25), 1.02),
     'pokerface': (mask, 'pokerface', (.08, .1, .28), 1.02),
+    'hush': (hush, 'hush', (.08, .1, .28), 1.02),
     'win': (cup, 'home', (.18, .12, -.2), 1.02),
     'timeup': (clock, 'home', (.05, -.14, .25), .98),
     'right': (check, 'neutral', (.1, 0, .2), 1.1),

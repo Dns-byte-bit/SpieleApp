@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
+import 'package:pantomime_challenge/game/hush_game.dart';
 import 'package:pantomime_challenge/game/pokerface_game.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
+import 'package:pantomime_challenge/screens/hush_screen.dart';
 import 'package:pantomime_challenge/screens/pokerface_screen.dart';
 import 'package:pantomime_challenge/screens/look_sheet.dart';
 import 'package:pantomime_challenge/ui/head.dart';
@@ -374,6 +376,94 @@ void main() {
     expect(PlayerNames().lookOf('Lisa'), isNot(PlayerNames().lookOf('Tim')), reason: 'Namen aus der alten Version');
   });
 
+  testWidgets('Sag es nicht: herumgeben, reden, abstimmen, bis zum Sieger, mit 3 und 10 Leuten', (t) async {
+    for (final size in sizes.values) {
+      for (final n in [3, 10]) {
+        final g = HushGame(names: [for (var i = 0; i < n; i++) 'Maximilianus $i']);
+        await t.pumpWidget(const SizedBox());
+        await show(t, HushScreen(game: g), size);
+
+        Future<void> tap(Finder f) async {
+          await t.ensureVisible(f);
+          await t.tap(f);
+          await settle(t);
+        }
+
+        double overflow() => t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
+
+        Future<void> deal() async {
+          for (final p in g.players) {
+            final next = button(p == g.players.last ? 'Alle haben geschaut' : 'Weitergeben');
+            expect(find.text(p.name), findsOneWidget);
+            expect(find.text(g.word), findsNothing, reason: 'verdeckt');
+            expect(find.text('???'), findsNothing, reason: 'verdeckt');
+            await t.tap(next);
+            await settle(t);
+            expect(find.text(p.name), findsOneWidget, reason: 'erst anschauen');
+            await tap(find.text('Antippen zum Anschauen'));
+            expect(find.text(g.word), p == g.clueless ? findsNothing : findsOneWidget);
+            expect(find.text('???'), p == g.clueless ? findsOneWidget : findsNothing);
+            expect(overflow(), 0);
+            await tap(next);
+          }
+        }
+
+        // Wort gefallen, richtig getippt.
+        await deal();
+        expect(find.text(g.word), findsNothing, reason: 'auf dem Tisch steht es nicht');
+        expect(overflow(), 0);
+        final q = g.question;
+        await tap(find.text('Andere Frage'));
+        expect(g.question, isNot(q));
+        await tap(button('PANTO! Wort gefallen'));
+        await tap(find.text(g.clueless.name));
+        expect(find.text('Erwischt! Es war ${g.clueless.name}'), findsOneWidget);
+        expect(g.players.where((p) => p.score == 1), hasLength(n - 1));
+
+        // Vorher abgestimmt, keiner einig.
+        await tap(button('Nächste Runde'));
+        await deal();
+        final hidden = g.clueless, before = hidden.score;
+        await tap(button('Jetzt abstimmen'));
+        await tap(button('Wir sind uns nicht einig'));
+        expect(find.text('Reingelegt! Es war ${hidden.name}'), findsOneWidget);
+        expect(hidden.score, before + 2);
+        await tap(button('Fertig'));
+        expect(StatisticsService().getStatistics()['SagEsNicht_games'], isNotNull);
+        await tap(button('Nochmal'));
+        expect(find.text('Runde 1'), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('Sag es nicht: Die Uhr läuft, hält bei Pause an und endet bei der Abstimmung', (t) async {
+    final g = HushGame(names: ['Lisa', 'Tim', 'Omar']);
+    await show(t, HushScreen(game: g), sizes.values.first);
+    for (final p in g.players) {
+      await t.tap(find.text('Antippen zum Anschauen'));
+      await settle(t);
+      await t.tap(button(p == g.players.last ? 'Alle haben geschaut' : 'Weitergeben'));
+      await settle(t);
+    }
+    await t.pump(const Duration(seconds: 30));
+    String clock() =>
+        t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').firstWhere(RegExp(r'^\d:\d\d$').hasMatch);
+    final before = clock();
+    expect(before, startsWith('1:'));
+    await t.tap(find.byIcon(Icons.pause_rounded));
+    await settle(t);
+    await t.pump(const Duration(seconds: 200));
+    expect(clock(), before, reason: 'steht während der Pause');
+    await t.tap(find.text('Weiterspielen'));
+    await settle(t);
+    for (var i = 0; i < 120; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    await settle(t);
+    expect(find.text('Wer kannte das Wort nicht?'), findsOneWidget);
+    expect(find.textContaining('Vorsicht'), findsNothing, reason: 'niemand hat es gesagt');
+  });
+
   testWidgets('Pokerface: schauen, weitergeben, PANTO, Herzen, bis zum Sieger, mit 2, 3 und 10 Leuten', (t) async {
     for (final size in sizes.values) {
       for (final n in [2, 3, 10]) {
@@ -587,7 +677,7 @@ void main() {
 
   // Ein Überlauf lässt den Test von selbst scheitern.
   sizes.forEach((name, size) {
-    for (final mode in GameMode.games.where((m) => m != GameMode.pokerface)) {
+    for (final mode in GameMode.games.where((m) => !m.solo)) {
       testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
         await show(t, null, size);
         await t.tap(mode == GameMode.mix ? button('Spielen') : find.text(mode.label));

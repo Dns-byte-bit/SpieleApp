@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
+import 'package:pantomime_challenge/data/hush_words.dart';
+import 'package:pantomime_challenge/game/hush_game.dart';
 import 'package:pantomime_challenge/game/pokerface_game.dart';
 import 'package:pantomime_challenge/game/deck.dart';
 import 'package:pantomime_challenge/game/game.dart';
@@ -17,6 +19,37 @@ Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2
 );
 
 void main() {
+  test('Sag es nicht: Wörter wechseln, jeder kann der Ahnungslose sein, Punkte stimmen', () {
+    expect(hushWords.toSet(), hasLength(hushWords.length));
+    expect(hushQuestions.toSet(), hasLength(hushQuestions.length));
+    expect(hushQuestions.every((q) => q.endsWith('?')), isTrue);
+    for (final n in [3, 5, 10]) {
+      final r = Random(n);
+      final g = HushGame(names: [for (var i = 0; i < n; i++) 'P$i'], random: r);
+      final words = <String>{}, clueless = <HushPlayer>{}, starters = <HushPlayer>{};
+      var expected = {for (final p in g.players) p: 0};
+      for (var i = 0; i < hushWords.length; i++) {
+        words.add(g.word);
+        clueless.add(g.clueless);
+        starters.add(g.starter);
+        final accused = i % 4 == 0 ? null : g.players[r.nextInt(n)];
+        g.accuse(accused);
+        expect(g.found, accused == g.clueless);
+        expected = {
+          for (final MapEntry(key: p, value: v) in expected.entries)
+            p: v + (g.found ? (p == g.clueless ? 0 : 1) : (p == g.clueless ? 2 : 0)),
+        };
+        expect({for (final p in g.players) p: p.score}, expected);
+        g.nextRound();
+        expect(g.accused, isNull);
+      }
+      expect(words, hasLength(hushWords.length), reason: 'nichts doppelt, bis alles dran war');
+      expect((clueless.length, starters.length), (n, n));
+      expect(g.winners.every((p) => p.score == g.ranking.first.score), isTrue);
+      expect(g.again().players.every((p) => p.score == 0), isTrue);
+    }
+  });
+
   test('Pokerface: reihum, Zahlen von 1 bis 100, bis einer übrig ist', () {
     for (final n in [2, 3, 10]) {
       for (var seed = 0; seed < 30; seed++) {

@@ -1,6 +1,7 @@
-import '../game/pokerface_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
+import '../game/hush_game.dart';
+import '../game/pokerface_game.dart';
 import 'statistics_service.dart';
 
 /// Schlüssel der Statistik. Namen nicht ändern, sonst fangen die Werte neu an.
@@ -12,6 +13,7 @@ String statisticsKey(GameMode mode) => switch (mode) {
   GameMode.explain => 'Erklaeren',
   GameMode.taboo => 'Tabu',
   GameMode.sound => 'Geraeusche',
+  GameMode.hush => 'SagEsNicht',
   GameMode.pokerface => 'Pokerface',
 };
 
@@ -44,6 +46,18 @@ Future<void> recordPokerface(PokerfaceGame game) async {
     gameMode: statisticsKey(GameMode.pokerface),
     score: game.ranking.first.hearts,
     duration: 30 * game.round,
+    players: game.players.length,
+  );
+  await _earn(_played());
+}
+
+/// Dasselbe für „Sag es nicht!“. Mit Herumgeben dauert eine Runde etwa drei
+/// Minuten.
+Future<void> recordHush(HushGame game) async {
+  await StatisticsService().addGameStatistic(
+    gameMode: statisticsKey(GameMode.hush),
+    score: game.ranking.first.score,
+    duration: 180 * game.round,
     players: game.players.length,
   );
   await _earn(_played());

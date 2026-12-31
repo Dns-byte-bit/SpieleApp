@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../game/pokerface_game.dart';
 import '../game/look.dart';
 
-/// Wer bei Pokerface mitspielt und wie die Köpfe dazu aussehen. Bleibt auf
+/// Wer bei den Spielen ohne Teams mitspielt und wie die Köpfe dazu aussehen. Bleibt auf
 /// dem Gerät, damit man die Namen beim
 /// nächsten Mal nicht wieder eintippen muss.
 class PlayerNames {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/words.dart';
-import '../game/bluff_game.dart';
+import '../game/mission_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import '../services/own_words.dart';
@@ -12,8 +12,8 @@ import '../ui/head.dart';
 import '../ui/prop.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'bluff_screen.dart';
 import 'look_sheet.dart';
+import 'mission_screen.dart';
 import 'play_screen.dart';
 import 'wavelength_screen.dart';
 
@@ -54,7 +54,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_bluff) Head.precache(context);
+    if (_solo) Head.precache(context);
   }
 
   Future<void> _adjust() async {
@@ -72,16 +72,15 @@ class _SetupScreenState extends State<SetupScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _bluff => _mode == GameMode.bluff;
+  bool get _solo => _mode == GameMode.mission;
 
-  void _startBluff() => Navigator.push(
+  void _startMission() => Navigator.push(
     context,
     pantoRoute(
-      BluffScreen(
-        game: BluffGame(
+      MissionScreen(
+        game: MissionGame(
           names: PlayerNames().names,
           looks: {for (final n in PlayerNames().names) n: PlayerNames().lookOf(n)},
-          ownWords: OwnWords().inGame,
         ),
       ),
     ),
@@ -162,19 +161,19 @@ class _SetupScreenState extends State<SetupScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (_bluff && names.isNotEmpty)
+                        if (_solo && names.isNotEmpty)
                           _row(fg, names.join(', '), 'Ändern', _editPlayers, content: _heads(names))
-                        else if (!_bluff) ...[
+                        else if (!_solo) ...[
                           _teamGrid(fg),
                           const SizedBox(height: 6),
                         ],
-                        if (_mode.usesMap || _bluff)
+                        if (_mode.usesMap)
                           _row(fg, _ownWords, OwnWords().words.isEmpty ? 'Hinzufügen' : 'Bearbeiten', _editWords),
-                        if (!_bluff) _row(fg, _summary, 'Ändern', _adjust),
+                        if (!_solo) _row(fg, _summary, 'Ändern', _adjust),
                         const SizedBox(height: 12),
-                        if (_bluff && names.length < BluffGame.minPlayers)
+                        if (_solo && names.length < MissionGame.minPlayers)
                           PillButton(
-                            label: names.isEmpty ? 'Wer spielt mit?' : 'Mindestens ${BluffGame.minPlayers} Leute',
+                            label: names.isEmpty ? 'Wer spielt mit?' : 'Mindestens ${MissionGame.minPlayers} Leute',
                             height: 76,
                             fontSize: 25,
                             onPressed: _editPlayers,
@@ -184,7 +183,7 @@ class _SetupScreenState extends State<SetupScreen> {
                             label: 'Los geht’s',
                             height: 76,
                             fontSize: 25,
-                            onPressed: _bluff ? _startBluff : _start,
+                            onPressed: _solo ? _startMission : _start,
                           ),
                       ],
                     ),
@@ -492,11 +491,11 @@ Widget _ownWordsSheet() => _ListSheet(
 
 Widget _playersSheet() => _ListSheet(
   title: 'Wer spielt mit?',
-  hint: '${BluffGame.minPlayers} bis ${BluffGame.maxPlayers} Leute, so wie ihr sitzt.',
+  hint: '${MissionGame.minPlayers} bis ${MissionGame.maxPlayers} Leute, so wie ihr sitzt.',
   filledHint: 'Tipp auf einen Kopf und gestalte ihn.',
   example: 'Name',
-  full: 'Mehr als ${BluffGame.maxPlayers} Leute gehen nicht.',
-  max: BluffGame.maxPlayers,
+  full: 'Mehr als ${MissionGame.maxPlayers} Leute gehen nicht.',
+  max: MissionGame.maxPlayers,
   items: () => PlayerNames().names,
   add: PlayerNames().add,
   remove: PlayerNames().remove,

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// * Mix, das Begriffe-Spiel: ein Team rät auf Zeit und läuft für jeden Treffer
 ///   ein Feld auf der Karte. Mit jedem Begriff wechselt die Art, siehe [mixable].
 /// * Wavelength: ohne Zeit und ohne Karte, nur mit Punkten über feste Runden.
-/// * Bluff: jeder für sich. Alle kennen das Wort, nur eine Person nicht.
+/// * Geheimauftrag: jeder für sich. Man bringt heimlich jemanden zu etwas.
 ///
 /// Jeder Modus ist eine eigene Farbwelt mit einem 3D-Objekt aus assets/objects.
 enum GameMode {
@@ -16,7 +16,7 @@ enum GameMode {
   taboo('Tabu', 'Drei Wörter sind verboten.', Color(0xFF7A35E0), true),
   sound('Geräusche', 'Nur Geräusche, keine Sprache.', Color(0xFFFFB21E), false),
   wavelength('Wavelength', 'Tippt etwas ein und zeigt, wo es liegt. Das Team rät.', Color(0xFFB4DC2A), false),
-  bluff('Bluff', 'Alle kennen das Wort. Nur einer blufft.', Color(0xFF2F2C78), true);
+  mission('Geheimauftrag', 'Bring jemanden heimlich dazu, etwas zu tun.', Color(0xFF2F2C78), true);
 
   const GameMode(this.label, this.tagline, this.color, this.dark);
 
@@ -34,9 +34,9 @@ enum GameMode {
   static const mixable = [pantomime, draw, explain, taboo, sound];
 
   /// Die drei Spiele, die man auf dem Start wählen kann.
-  static const games = [mix, wavelength, bluff];
+  static const games = [mix, wavelength, mission];
 
-  bool get usesMap => this != wavelength && this != bluff;
+  bool get usesMap => this != wavelength && this != mission;
 
   bool get allowsChallenges => this == pantomime || this == mix;
 }

@@ -1,4 +1,4 @@
-import '../game/bluff_game.dart';
+import '../game/mission_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import 'statistics_service.dart';
@@ -12,7 +12,7 @@ String statisticsKey(GameMode mode) => switch (mode) {
   GameMode.explain => 'Erklaeren',
   GameMode.taboo => 'Tabu',
   GameMode.sound => 'Geraeusche',
-  GameMode.bluff => 'Bluff',
+  GameMode.mission => 'Geheimauftrag',
 };
 
 /// Hält ein beendetes Spiel in Statistik und Erfolgen fest.
@@ -38,12 +38,12 @@ Future<void> recordGame(Game game) async {
   });
 }
 
-/// Dasselbe für Bluff. Eine Runde dauert etwa drei Minuten.
-Future<void> recordBluff(BluffGame game) async {
+/// Dasselbe für Geheimauftrag. Eine Runde dauert etwa zwei Minuten.
+Future<void> recordMission(MissionGame game) async {
   await StatisticsService().addGameStatistic(
-    gameMode: statisticsKey(GameMode.bluff),
+    gameMode: statisticsKey(GameMode.mission),
     score: game.ranking.first.score,
-    duration: 180 * game.round,
+    duration: 120 * game.round,
     players: game.players.length,
   );
   await _earn(_played());

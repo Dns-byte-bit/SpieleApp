@@ -185,7 +185,7 @@ def extra(kind):
         at = Vector((-.74, -.62, .72))
         pet = [ball(.15, at + Vector((math.cos(a) * .19, 0, math.sin(a) * .19)), (1, .5, 1)) for a in [math.tau * i / 5 for i in range(5)]]
         return [puff(join(pet), .018, 2, c), puff(ball(.11, at + Vector((0, -.08, 0)), (1, .7, 1)), .016, 1, y)]
-    # Bluff-Maske für die Auflösung
+    # Agenten-Maske für die Auflösung
     c, out = mat(lin('FF5420')), []
     lobes = [ball(1, on(s * .37, .16), (.36, .13, .28)) for s in (-1, 1)]
     strap = [rod(on(s * .6, .18, .02), (s * 1.0, .1, .22), .09) for s in (-1, 1)] + [rod(on(-.2, .17, .03), on(.2, .17, .03), .12)]

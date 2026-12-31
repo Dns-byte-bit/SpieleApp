@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(child: _GameCard(GameMode.wavelength, 'Skala raten', onTap: _open)),
                         const SizedBox(width: 12),
-                        Expanded(child: _GameCard(GameMode.bluff, 'Wer blufft?', onTap: _open)),
+                        Expanded(child: _GameCard(GameMode.mission, 'Wer will was?', onTap: _open)),
                       ],
                     ),
                   ),
@@ -208,12 +208,15 @@ class _GameCard extends StatelessWidget {
                 (mode.label, 21.0, FontWeight.w700),
                 (subtitle, 15.0, FontWeight.w500),
               ])
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    style: pantoText(fontSize: size, fontWeight: weight, color: mode.on, height: 1.2),
+                SizedBox(
+                  height: size * 1.25,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      style: pantoText(fontSize: size, fontWeight: weight, color: mode.on, height: 1.2),
+                    ),
                   ),
                 ),
             ],

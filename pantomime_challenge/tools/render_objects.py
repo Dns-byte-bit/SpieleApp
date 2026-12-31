@@ -24,7 +24,7 @@ FONT, OUT, NAMES = args[0], args[1], args[2:]
 
 COLORS = {
     'pantomime': '2F62FF', 'draw': 'F0408C', 'explain': '17A866', 'taboo': '7A35E0',
-    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'bluff': '2F2C78', 'home': 'FF5420', 'neutral': 'DDDDE6',
+    'sound': 'FFB21E', 'mix': '2FC0EA', 'wavelength': 'B4DC2A', 'mission': '2F2C78', 'home': 'FF5420', 'neutral': 'DDDDE6',
 }
 
 
@@ -269,7 +269,7 @@ OBJECTS = {
     'sound': (speaker, 'sound', (.12, .2, -.38), .94),
     'mix': (dice, 'mix', (0, 0, 0), 1.02),
     'wavelength': (dial, 'wavelength', (.12, -.12, .25), 1.02),
-    'bluff': (mask, 'bluff', (.08, .1, .28), 1.02),
+    'mission': (mask, 'mission', (.08, .1, .28), 1.02),
     'win': (cup, 'home', (.18, .12, -.2), 1.02),
     'timeup': (clock, 'home', (.05, -.14, .25), .98),
     'right': (check, 'neutral', (.1, 0, .2), 1.1),

@@ -1,11 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pantomime_challenge/data/bluff_words.dart';
+import 'package:pantomime_challenge/data/missions.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
-import 'package:pantomime_challenge/game/bluff_game.dart';
+import 'package:pantomime_challenge/game/mission_game.dart';
 import 'package:pantomime_challenge/game/deck.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
@@ -18,47 +18,59 @@ Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2
 );
 
 void main() {
-  test('Bluff: einer blufft, er fängt nie an, jeder kommt mal dran, Wörter ohne Wiederholung', () {
-    for (var seed = 0; seed < 30; seed++) {
-      final own = ['Oma Erika', 'Tim'];
-      final g = BluffGame(names: ['A', 'B', 'C', 'D'], ownWords: own, random: Random(seed));
-      final words = <String>[], bluffers = <String>{};
-      for (var i = 0; i < 60; i++) {
-        expect(g.kind, BluffKind.values[i % 3], reason: 'die Art wechselt jede Runde');
-        expect(g.starter, isNot(g.bluffer));
-        expect(own.contains(g.word) ? g.kind != BluffKind.sound : bluffWords[g.kind]!.contains(g.word), isTrue);
-        words.add(g.word);
-        bluffers.add(g.bluffer.name);
-        g.nextRound();
-      }
-      expect(words.toSet(), hasLength(60));
-      expect(words, containsAll(own));
-      expect(bluffers, hasLength(4));
-      for (var i = 0; i < 200; i++) {
-        final last = g.word;
-        g.redeal();
-        expect(g.word, isNot(last));
+  test('Geheimauftrag: jeder hat genau ein Ziel, nie sich selbst, Aufträge kommen spät wieder', () {
+    for (final n in [3, 4, 10]) {
+      for (var seed = 0; seed < 30; seed++) {
+        final g = MissionGame(names: [for (var i = 0; i < n; i++) 'P$i'], random: Random(seed));
+        final seen = <String>[];
+        for (var r = 0; r < 40; r++) {
+          expect({for (final p in g.players) p.target}, hasLength(n), reason: 'auf jeden hat es genau einer abgesehen');
+          expect(g.players.every((p) => p.target != p && !p.out), isTrue);
+          expect({for (final p in g.players) p.mission}, hasLength(n));
+          for (final p in g.players) {
+            expect(seen.reversed.take(19), isNot(contains(p.mission)));
+            seen.add(p.mission);
+          }
+          expect(talkQuestions, contains(g.question));
+          g.nextRound();
+        }
+        expect(seen.take(missions.length).toSet(), hasLength(min(seen.length, missions.length)));
       }
     }
   });
 
-  test('Bluff: Punkte je nach Ausgang', () {
-    List<int> play(bool caught, bool guessed) {
-      final g = BluffGame(names: ['A', 'B', 'C'], random: Random(2))..score(caught: caught, guessed: guessed);
-      expect(g.again().players.every((p) => p.score == 0), isTrue);
-      return [g.bluffer.score, ...g.players.where((p) => p != g.bluffer).map((p) => p.score)];
+  test('Geheimauftrag: Punkte, raus, Ende bei drei, von vorn', () {
+    final g = MissionGame(names: ['A', 'B', 'C'], random: Random(2));
+    final [a, b, c] = g.players;
+    g.fail(b);
+    expect(g.active, [a, c]);
+    for (var i = 0; i < 3; i++) {
+      expect(g.finished, isFalse);
+      g.success(a);
+      expect(g.winner, a);
+      if (i < 2) g.nextRound();
     }
-
-    expect(play(false, false), [2, 0, 0]);
-    expect(play(true, true), [1, 0, 0]);
-    expect(play(true, false), [0, 1, 1]);
+    expect(g.finished, isTrue);
+    expect(g.ranking.first, a);
+    expect(b.out, isFalse, reason: 'raus gilt nur für die Runde');
+    final again = g.again();
+    expect(again.players.every((p) => p.score == 0), isTrue);
+    expect(again.winner, isNull);
+    final old = a.mission;
+    g.swapMission(a);
+    expect(a.mission, isNot(old));
   });
 
-  test('Bluff: genug Begriffe je Art, keiner doppelt', () {
-    for (final list in bluffWords.values) {
-      expect(list.toSet(), hasLength(list.length));
-      expect(list.length, greaterThanOrEqualTo(35));
+  test('Geheimauftrag: Aufträge und Fragen sind sauber', () {
+    expect(missions.toSet(), hasLength(missions.length));
+    expect(missions.length, greaterThanOrEqualTo(50));
+    expect(talkQuestions.toSet(), hasLength(talkQuestions.length));
+    for (final m in missions) {
+      expect(m, matches(RegExp(r'zu ?[a-zäöüß]+$')), reason: m);
+      expect(m, isNot(matches(RegExp(r'\b(ihr|ihre|ihren|sein|seine|seinen)\b'))), reason: m);
+      expect(m.length, lessThanOrEqualTo(34), reason: m);
     }
+    expect(talkQuestions.every((q) => q.endsWith('?') && q.length <= 56), isTrue);
   });
 
   test('jedes Team ist in jeder Runde einmal dran', () {

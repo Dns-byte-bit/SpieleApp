@@ -1,4 +1,4 @@
-import '../game/mission_game.dart';
+import '../game/pokerface_game.dart';
 import '../game/game.dart';
 import '../game/game_mode.dart';
 import 'statistics_service.dart';
@@ -12,7 +12,7 @@ String statisticsKey(GameMode mode) => switch (mode) {
   GameMode.explain => 'Erklaeren',
   GameMode.taboo => 'Tabu',
   GameMode.sound => 'Geraeusche',
-  GameMode.mission => 'Geheimauftrag',
+  GameMode.pokerface => 'Pokerface',
 };
 
 /// Hält ein beendetes Spiel in Statistik und Erfolgen fest.
@@ -38,12 +38,12 @@ Future<void> recordGame(Game game) async {
   });
 }
 
-/// Dasselbe für Geheimauftrag. Eine Runde dauert etwa zwei Minuten.
-Future<void> recordMission(MissionGame game) async {
+/// Dasselbe für Pokerface. Eine Runde dauert etwa eine halbe Minute.
+Future<void> recordPokerface(PokerfaceGame game) async {
   await StatisticsService().addGameStatistic(
-    gameMode: statisticsKey(GameMode.mission),
-    score: game.ranking.first.score,
-    duration: 120 * game.round,
+    gameMode: statisticsKey(GameMode.pokerface),
+    score: game.ranking.first.hearts,
+    duration: 30 * game.round,
     players: game.players.length,
   );
   await _earn(_played());

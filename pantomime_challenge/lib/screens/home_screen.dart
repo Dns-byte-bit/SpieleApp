@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(child: _GameCard(GameMode.wavelength, 'Skala raten', onTap: _open)),
                         const SizedBox(width: 12),
-                        Expanded(child: _GameCard(GameMode.mission, 'Wer will was?', onTap: _open)),
+                        Expanded(child: _GameCard(GameMode.pokerface, 'Wer lügt?', onTap: _open)),
                       ],
                     ),
                   ),

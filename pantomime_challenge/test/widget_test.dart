@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
-import 'package:pantomime_challenge/game/mission_game.dart';
+import 'package:pantomime_challenge/game/pokerface_game.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
 import 'package:pantomime_challenge/main.dart';
-import 'package:pantomime_challenge/screens/mission_screen.dart';
+import 'package:pantomime_challenge/screens/pokerface_screen.dart';
 import 'package:pantomime_challenge/screens/look_sheet.dart';
 import 'package:pantomime_challenge/ui/head.dart';
 import 'package:pantomime_challenge/game/look.dart';
@@ -284,25 +284,25 @@ void main() {
     }
   });
 
-  testWidgets('Geheimauftrag: Namen eintippen, dann geht es los', (t) async {
+  testWidgets('Pokerface: Namen eintippen, dann geht es los', (t) async {
     for (final size in sizes.values) {
       await t.pumpWidget(const SizedBox());
       for (final n in PlayerNames().names) {
         await PlayerNames().remove(n);
       }
       await show(t, null, size);
-      await t.tap(find.text('Geheimauftrag'));
+      await t.tap(find.text('Pokerface'));
       await settle(t);
       await t.tap(button('Wer spielt mit?'));
       await settle(t);
-      await t.enterText(find.byType(TextField), 'Lisa, Tim, tim');
+      await t.enterText(find.byType(TextField), 'Lisa, lisa');
       await t.ensureVisible(button('Fertig'));
       await t.tap(button('Fertig'));
       await settle(t);
-      expect(button('Los geht’s'), findsNothing, reason: 'zwei Leute reichen nicht');
-      await t.tap(button('Mindestens 3 Leute'));
+      expect(button('Los geht’s'), findsNothing, reason: 'einer allein reicht nicht');
+      await t.tap(button('Mindestens 2 Leute'));
       await settle(t);
-      await t.enterText(find.byType(TextField), 'Omar');
+      await t.enterText(find.byType(TextField), 'Tim, Omar');
       await t.ensureVisible(button('Fertig'));
       await t.tap(button('Fertig'));
       await settle(t);
@@ -311,7 +311,7 @@ void main() {
       expect(PlayerNames().names, ['Lisa', 'Tim', 'Omar'], reason: 'bleibt gespeichert');
       await t.tap(button('Los geht’s'));
       await settle(t);
-      expect(find.byType(MissionScreen), findsOneWidget);
+      expect(find.byType(PokerfaceScreen), findsOneWidget);
     }
   });
 
@@ -326,7 +326,7 @@ void main() {
       expect({for (final l in looks) l.wall}, hasLength(10));
       expect({for (final l in looks) l.hair}, hasLength(10));
       await show(t, null, size);
-      await t.tap(find.text('Geheimauftrag'));
+      await t.tap(find.text('Pokerface'));
       await settle(t);
       await t.tap(find.text('Ändern'));
       await settle(t);
@@ -374,92 +374,63 @@ void main() {
     expect(PlayerNames().lookOf('Lisa'), isNot(PlayerNames().lookOf('Tim')), reason: 'Namen aus der alten Version');
   });
 
-  testWidgets('Geheimauftrag: herumgeben, reden, PANTO, prüfen, bis zum Sieger, mit 3 und 10 Leuten', (t) async {
+  testWidgets('Pokerface: schauen, weitergeben, PANTO, Herzen, bis zum Sieger, mit 2, 3 und 10 Leuten', (t) async {
     for (final size in sizes.values) {
-      for (final n in [3, 10]) {
-        final g = MissionGame(names: [for (var i = 0; i < n; i++) 'Maximilianus $i']);
+      for (final n in [2, 3, 10]) {
+        final g = PokerfaceGame(names: [for (var i = 0; i < n; i++) 'Maximilianus $i']);
         await t.pumpWidget(const SizedBox());
-        await show(t, MissionScreen(game: g), size);
+        await show(t, PokerfaceScreen(game: g), size);
 
-        Future<void> goRound() async {
-          for (var i = 0; i < n; i++) {
-            final next = button(i + 1 < n ? 'Weitergeben' : 'Alle haben geschaut'), p = g.players[i];
-            expect(find.text('${p.mission}.'), findsNothing, reason: 'verdeckt, bis jemand tippt');
-            await t.tap(next);
-            await settle(t);
-            expect(find.text(p.name), findsOneWidget, reason: 'erst anschauen');
-            await t.tap(find.text('Antippen zum Anschauen'));
-            await settle(t);
-            expect(find.text('Bring ${p.target.name} dazu,'), findsOneWidget);
-            expect(find.text('${p.mission}.'), findsOneWidget);
-            expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
-            if (i == 0) {
-              final old = p.mission;
-              await t.tap(find.text('Anderer Auftrag'));
-              await settle(t);
-              expect(find.text('$old.'), findsNothing);
-              expect(find.text('${p.mission}.'), findsOneWidget);
-            }
-            await t.tap(next);
-            await settle(t);
-          }
-        }
-
-        Future<void> call(MissionPlayer p, String answer) async {
-          await t.tap(button('PANTO!'));
-          await settle(t);
-          await t.ensureVisible(find.text(p.name));
-          await t.tap(find.text(p.name));
-          await settle(t);
-          expect(find.text(p.order), findsOneWidget);
-          await t.tap(button(answer));
+        Future<void> tap(Finder f) async {
+          await t.ensureVisible(f);
+          await t.tap(f);
           await settle(t);
         }
 
-        await goRound();
-        for (final p in g.players) {
-          expect(find.textContaining(p.mission), findsNothing);
-        }
-        final question = g.question;
-        await t.ensureVisible(find.text('Andere Frage'));
-        await t.tap(find.text('Andere Frage'));
-        await settle(t);
-        expect(find.text(question), findsNothing);
-
-        final [a, b, ...] = g.players;
-        await call(b, 'Nein, das zählt nicht');
-        expect(b.score, 0);
-        await t.tap(button('PANTO!'));
-        await settle(t);
-        expect(find.text(b.name), findsNothing, reason: 'raus für diese Runde');
-        await t.tap(button('Doch nicht'));
-        await settle(t);
-        await call(a, 'Ja, geschafft');
-        expect(find.text('Punkt für ${a.name}!'), findsOneWidget);
-        for (final p in g.players) {
-          expect(find.text(p.order), findsOneWidget, reason: 'alle Aufträge auf einen Blick');
-        }
-
-        await t.tap(button('Nächste Runde'));
-        await settle(t);
-        expect(find.text('Runde 2'), findsOneWidget);
-        await goRound();
-        await t.tap(button('Keiner schafft es'));
-        await settle(t);
-        expect(find.text('Kein Punkt'), findsOneWidget);
-        for (var i = 0; i < 2; i++) {
-          await t.tap(button('Nächste Runde'));
+        Future<void> look() async {
+          expect(find.text('${g.number}'), findsNothing, reason: 'verdeckt, bis jemand tippt');
+          await t.tap(button('Weitergeben'));
           await settle(t);
-          await goRound();
-          await call(a, 'Ja, geschafft');
+          expect(find.text(g.current.name), findsOneWidget, reason: 'erst anschauen');
+          await tap(find.text('Antippen zum Anschauen'));
+          expect(find.text('${g.number}'), findsOneWidget);
+          expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
         }
-        expect(button('Nächste Runde'), findsNothing, reason: 'drei Punkte gewinnen');
-        await t.tap(button('Zum Sieger'));
-        await settle(t);
-        expect(find.text('${a.name} gewinnt'), findsOneWidget);
-        expect(StatisticsService().getStatistics()['Geheimauftrag_games'], isNotNull);
-        await t.tap(button('Nochmal'));
-        await settle(t);
+
+        // Der Nächste hat noch nicht geschaut: gemeint ist der Letzte.
+        final first = g.current, number = g.number;
+        expect(find.textContaining('PANTO!'), findsNothing, reason: 'noch hat niemand etwas gesagt');
+        await look();
+        await tap(button('Weitergeben'));
+        await tap(button('PANTO! ${first.name} lügt'));
+        expect(find.text('$number'), findsOneWidget);
+        await tap(button('Ja, gelogen'));
+        expect(first.hearts, 2);
+        expect(find.text('${first.name} verliert ein Herz'), findsOneWidget);
+        await tap(button('Weiter'));
+        expect(g.current, first);
+
+        // Ehrlich: Wer gerufen hat, zahlt. Zu zweit ist klar, wer das war.
+        await look();
+        await tap(button('PANTO! ${first.name} lügt'));
+        await tap(button('Nein, alles wahr'));
+        final caller = g.players.firstWhere((p) => p != first);
+        if (n > 2) {
+          expect(find.text(first.name), findsNothing, reason: 'man zweifelt sich nicht selbst an');
+          await tap(find.text(caller.name));
+        }
+        expect((first.hearts, caller.hearts), (2, 2));
+
+        while (!g.finished) {
+          await tap(button('Weiter'));
+          await look();
+          await tap(button('PANTO! ${g.current.name} lügt'));
+          await tap(button('Ja, gelogen'));
+        }
+        await tap(button('Zum Sieger'));
+        expect(find.text('${g.active.single.name} gewinnt'), findsOneWidget);
+        expect(StatisticsService().getStatistics()['Pokerface_games'], isNotNull);
+        await tap(button('Nochmal'));
         expect(find.text('Runde 1'), findsOneWidget);
       }
     }
@@ -616,7 +587,7 @@ void main() {
 
   // Ein Überlauf lässt den Test von selbst scheitern.
   sizes.forEach((name, size) {
-    for (final mode in GameMode.games.where((m) => m != GameMode.mission)) {
+    for (final mode in GameMode.games.where((m) => m != GameMode.pokerface)) {
       testWidgets('kein Überlauf: ${mode.label}, $name', (t) async {
         await show(t, null, size);
         await t.tap(mode == GameMode.mix ? button('Spielen') : find.text(mode.label));

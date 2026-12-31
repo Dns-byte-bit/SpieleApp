@@ -1,11 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pantomime_challenge/data/missions.dart';
 import 'package:pantomime_challenge/data/scales.dart';
 import 'package:pantomime_challenge/data/taboo_cards.dart';
 import 'package:pantomime_challenge/data/words.dart';
-import 'package:pantomime_challenge/game/mission_game.dart';
+import 'package:pantomime_challenge/game/pokerface_game.dart';
 import 'package:pantomime_challenge/game/deck.dart';
 import 'package:pantomime_challenge/game/game.dart';
 import 'package:pantomime_challenge/game/game_mode.dart';
@@ -18,59 +17,32 @@ Game newGame({GameMode mode = GameMode.pantomime, int fields = 20, int teams = 2
 );
 
 void main() {
-  test('Geheimauftrag: jeder hat genau ein Ziel, nie sich selbst, Aufträge kommen spät wieder', () {
-    for (final n in [3, 4, 10]) {
+  test('Pokerface: reihum, Zahlen von 1 bis 100, bis einer übrig ist', () {
+    for (final n in [2, 3, 10]) {
       for (var seed = 0; seed < 30; seed++) {
-        final g = MissionGame(names: [for (var i = 0; i < n; i++) 'P$i'], random: Random(seed));
-        final seen = <String>[];
-        for (var r = 0; r < 40; r++) {
-          expect({for (final p in g.players) p.target}, hasLength(n), reason: 'auf jeden hat es genau einer abgesehen');
-          expect(g.players.every((p) => p.target != p && !p.out), isTrue);
-          expect({for (final p in g.players) p.mission}, hasLength(n));
-          for (final p in g.players) {
-            expect(seen.reversed.take(19), isNot(contains(p.mission)));
-            seen.add(p.mission);
+        final r = Random(seed);
+        final g = PokerfaceGame(names: [for (var i = 0; i < n; i++) 'P$i'], random: r);
+        while (!g.finished) {
+          expect(g.previous, isNull, reason: 'jede Runde fängt klein an');
+          for (var i = r.nextInt(12); i >= 0; i--) {
+            expect(g.number, inInclusiveRange(1, 100));
+            expect(g.current.out, isFalse);
+            final (p, number) = (g.current, g.number);
+            g.pass();
+            expect(g.current, isNot(p));
+            expect((g.previous!.player, g.previous!.number), (p, number), reason: 'bleibt anzweifelbar');
           }
-          expect(talkQuestions, contains(g.question));
-          g.nextRound();
+          final loser = g.active[r.nextInt(g.active.length)];
+          g.loseHeart(loser);
+          if (g.finished) break;
+          g.nextRound(loser);
+          expect(g.current == loser, !loser.out, reason: 'wer verliert, fängt an');
         }
-        expect(seen.take(missions.length).toSet(), hasLength(min(seen.length, missions.length)));
+        expect(g.ranking.first, g.active.single);
+        expect(g.round, inInclusiveRange((n - 1) * 3, n * 3 - 1));
+        expect(g.again().players.every((p) => p.hearts == 3), isTrue);
       }
     }
-  });
-
-  test('Geheimauftrag: Punkte, raus, Ende bei drei, von vorn', () {
-    final g = MissionGame(names: ['A', 'B', 'C'], random: Random(2));
-    final [a, b, c] = g.players;
-    g.fail(b);
-    expect(g.active, [a, c]);
-    for (var i = 0; i < 3; i++) {
-      expect(g.finished, isFalse);
-      g.success(a);
-      expect(g.winner, a);
-      if (i < 2) g.nextRound();
-    }
-    expect(g.finished, isTrue);
-    expect(g.ranking.first, a);
-    expect(b.out, isFalse, reason: 'raus gilt nur für die Runde');
-    final again = g.again();
-    expect(again.players.every((p) => p.score == 0), isTrue);
-    expect(again.winner, isNull);
-    final old = a.mission;
-    g.swapMission(a);
-    expect(a.mission, isNot(old));
-  });
-
-  test('Geheimauftrag: Aufträge und Fragen sind sauber', () {
-    expect(missions.toSet(), hasLength(missions.length));
-    expect(missions.length, greaterThanOrEqualTo(50));
-    expect(talkQuestions.toSet(), hasLength(talkQuestions.length));
-    for (final m in missions) {
-      expect(m, matches(RegExp(r'zu ?[a-zäöüß]+$')), reason: m);
-      expect(m, isNot(matches(RegExp(r'\b(ihr|ihre|ihren|sein|seine|seinen)\b'))), reason: m);
-      expect(m.length, lessThanOrEqualTo(34), reason: m);
-    }
-    expect(talkQuestions.every((q) => q.endsWith('?') && q.length <= 56), isTrue);
   });
 
   test('jedes Team ist in jeder Runde einmal dran', () {

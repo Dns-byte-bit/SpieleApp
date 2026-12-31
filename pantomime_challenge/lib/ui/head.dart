@@ -6,7 +6,7 @@ import 'theme.dart';
 enum Mood { smile, happy, shock }
 
 /// Kopf eines Spielers, aus Schichten zusammengesetzt. [masked] setzt ihm die
-/// Agenten-Maske auf, [disc] legt seine Farbe als Kreis dahinter.
+/// Maske auf, [disc] legt seine Farbe als Kreis dahinter.
 class Head extends StatelessWidget {
   const Head(this.look, {super.key, required this.size, this.mood = Mood.smile, this.masked = false, this.disc = true});
 

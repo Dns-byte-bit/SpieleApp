@@ -1,9 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../game/mission_game.dart';
+import '../game/pokerface_game.dart';
 import '../game/look.dart';
 
-/// Wer bei Geheimauftrag mitspielt und wie die Köpfe dazu aussehen. Bleibt auf
+/// Wer bei Pokerface mitspielt und wie die Köpfe dazu aussehen. Bleibt auf
 /// dem Gerät, damit man die Namen beim
 /// nächsten Mal nicht wieder eintippen muss.
 class PlayerNames {
@@ -43,7 +43,7 @@ class PlayerNames {
       var name = part.trim().replaceAll(RegExp(r'\s+'), ' ');
       if (name.length > maxLength) name = name.substring(0, maxLength).trim();
       final known = _names.any((n) => n.toLowerCase() == name.toLowerCase());
-      if (name.isEmpty || known || _names.length >= MissionGame.maxPlayers) continue;
+      if (name.isEmpty || known || _names.length >= PokerfaceGame.maxPlayers) continue;
       _names.add(name);
       _looks[name] = Look.random([..._looks.values]);
     }
